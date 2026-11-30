@@ -59,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -97,7 +98,6 @@ import com.bitchat.android.ui.theme.ChatVisualTokens
 import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.ui.theme.MessageBodyTextStyle
 import com.bitchat.android.ui.theme.MessageSenderTextStyle
-import com.bitchat.android.ui.theme.colorForPeer
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -925,10 +925,10 @@ internal fun TextMessageLayout(
  * messages on the right and everyone else on the left, with the corner on the speaker's side
  * tightened into a subtle tail.
  *
- * The bubble is washed with the author's stable peer colour — the same identity-derived colour
- * the `@name` label and mention chips already use — so the speaker stays identifiable at a
- * glance without touching any surface, background, or theme colour. Body text keeps the
- * standard `onSurface` tone; only the bubble shell carries the identity.
+ * BitSeedChat v3 shells: own bubbles carry the brand-green tint from the palette, other
+ * speakers get a plain card surface with a soft shadow. The author's stable peer colour
+ * survives only in the `@name` label inside the bubble, so the speaker stays identifiable
+ * at a glance. Body text keeps the standard `onSurface` tone.
  */
 @Composable
 private fun BubbleTextMessageLayout(
@@ -943,12 +943,15 @@ private fun BubbleTextMessageLayout(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalBitchatPalette.current
+    val colorScheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
 
-    val authorColor = remember(message, isSelf, palette) {
-        if (isSelf) palette.accentOrange else colorForPeer(peerIdentityForMessage(message), palette)
-    }
+    // BitSeedChat v3 bubble shells: own messages get the brand-green tint, everyone
+    // else gets a plain card surface — the author's identity colour now lives only
+    // in their name label inside the bubble, as in the approved mockups.
+    val bubbleBackground = if (isSelf) palette.ownBubble else colorScheme.surface
+    val bubbleBorder = if (isSelf) palette.ownBubble else colorScheme.outlineVariant
 
     val corner = ChatVisualTokens.BubbleCornerRadius
     val tail = ChatVisualTokens.BubbleTailRadius
@@ -1000,13 +1003,14 @@ private fun BubbleTextMessageLayout(
                 modifier = Modifier
                     .align(if (isSelf) Alignment.CenterEnd else Alignment.CenterStart)
                     .widthIn(max = maxBubbleWidth)
+                    .shadow(2.dp, bubbleShape)
                     .border(
                         width = 1.dp,
-                        color = authorColor.copy(alpha = ChatVisualTokens.BubbleBorderAlpha),
+                        color = bubbleBorder,
                         shape = bubbleShape
                     )
                     .background(
-                        color = authorColor.copy(alpha = ChatVisualTokens.BubbleBackgroundAlpha),
+                        color = bubbleBackground,
                         shape = bubbleShape
                     )
                     .padding(

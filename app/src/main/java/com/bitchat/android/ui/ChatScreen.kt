@@ -293,6 +293,9 @@ fun ChatScreen(viewModel: ChatViewModel) {
             var notesStripHeight by remember { mutableStateOf(0.dp) }
             val showNotesStrip =
                 isMeshTimeline && nearbyNotesRevealed && nearbyNotes.isNotEmpty()
+            // BitSeedChat v3 signature: the no-server privacy pill floats under the
+            // header, so its height is reserved in the list padding like the notes strip.
+            val privacyPillReserve = 36.dp
 
             MessagesList(
                 messages = displayMessages,
@@ -302,7 +305,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 modifier = Modifier.fillMaxSize(),
                 conversationKey = conversationKey,
                 contentPadding = PaddingValues(
-                    top = statusBarHeight + headerHeight +
+                    top = statusBarHeight + headerHeight + privacyPillReserve +
                         (if (showNotesStrip) notesStripHeight else 0.dp),
                     bottom = composerHeight
                 ),
@@ -363,11 +366,22 @@ fun ChatScreen(viewModel: ChatViewModel) {
                     onClick = { showLocationNotesSheet = true },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = statusBarHeight + headerHeight)
+                        .padding(top = statusBarHeight + headerHeight + privacyPillReserve)
                         .onSizeChanged { size ->
                             notesStripHeight = with(density) { size.height.toDp() }
                         },
                 )
+            }
+
+            // BitSeedChat v3 signature element: no-server privacy pill under the header.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = statusBarHeight + headerHeight + 4.dp)
+                    .height(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                NoServerPill()
             }
 
             // Input area - overlays the bottom of the conversation

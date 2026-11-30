@@ -180,6 +180,18 @@ fun MeshPeerListSheet(
                         else -> visibleConnectedPeers.count { it != viewModel.myPeerID }
                     }
 
+                    // BitSeedChat v3 signature card: dotted seeder arc + live counts —
+                    // nearby mesh peers, and the chats this device can carry for.
+                    item(key = "seeder_arc_card") {
+                        SeederArcCard(
+                            nearbyCount = connectedPeers.count { it != viewModel.myPeerID },
+                            chatCount = conversations.size + joinedChannels.size,
+                            modifier = Modifier.padding(
+                                start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp
+                            )
+                        )
+                    }
+
                     item(key = "private_conversations_header") {
                         SheetIconSectionHeader(
                             iconRes = R.drawable.ic_spec_envelope,
@@ -582,6 +594,10 @@ private fun ChannelRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // BitSeedChat v3: channels get the same card treatment as conversations.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colorScheme.surface)
             .clickable(onClick = onChannelClick)
             .padding(horizontal = SheetRowHorizontal, vertical = SheetRowVertical),
         verticalAlignment = Alignment.CenterVertically
@@ -1218,6 +1234,9 @@ private fun ConversationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // BitSeedChat v3: conversations are free-standing cards, not full-bleed rows.
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(colorScheme.surface)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(
@@ -1643,7 +1662,8 @@ private fun UnreadBadge(
         Box(
             modifier = Modifier
                 .background(
-                    color = palette.accentOrange,
+                    // BitSeedChat v3: unread counts wear the brand green, not orange.
+                    color = colorScheme.primary,
                     shape = RoundedCornerShape(10.dp)
                 )
                 .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1657,7 +1677,7 @@ private fun UnreadBadge(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = BitchatFontFamily,
-                color = Color.Black
+                color = Color.White
             )
         }
     }
@@ -1834,6 +1854,16 @@ fun PrivateChatSheet(
                     Spacer(modifier = Modifier.height(ChatHeaderHeight))
 
                     HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
+
+                    // BitSeedChat v3 signature element: no-server privacy pill.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        NoServerPill()
+                    }
 
                     // Messages list
                     var forceScrollToBottom by remember { mutableStateOf(false) }

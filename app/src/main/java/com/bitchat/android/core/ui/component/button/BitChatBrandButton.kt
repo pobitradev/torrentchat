@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +21,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.bitchat.android.core.ui.icon.BitChatIcon
+import com.bitchat.android.ui.RingsGlyph
 import com.bitchat.android.ui.rememberPressScale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,10 +79,10 @@ fun BitChatBrandButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = BitChatIcon,
-            contentDescription = contentDescription,
-            tint = tint,
+        // BitSeedChat brand mark: two interlocked rings — two people linked directly,
+        // nobody in between. Drawn, not an image, so it stays crisp at header size.
+        RingsGlyph(
+            color = tint,
             modifier = Modifier
                 .size(iconSize)
                 .scale(pressScale),

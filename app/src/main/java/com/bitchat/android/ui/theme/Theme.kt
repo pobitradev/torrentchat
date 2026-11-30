@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalView
 // share one source of truth. LocalBitchatPalette below only supplies app-specific extra colors.
 internal val DarkBitchatColorScheme = darkColorScheme(
     primary = Color(0xFF5BCE81),
-    onPrimary = Color.Black,
+    onPrimary = Color.White,
     primaryContainer = Color(0xFF163D1D),
     onPrimaryContainer = Color(0xFFB8F5C1),
     secondary = Color(0xFF0A84FF),
@@ -30,14 +30,16 @@ internal val DarkBitchatColorScheme = darkColorScheme(
     onSecondaryContainer = Color(0xFFC2E0FF),
     tertiary = DarkBitchatPalette.accentOrange,
     onTertiary = Color.Black,
-    background = Color(0xFF000000),
+    // BitSeedChat v3 night surfaces: neutral charcoal, no green tint. Background is the
+    // approved #14161A; cards sit one step lighter so rows read as cards.
+    background = Color(0xFF14161A),
     onBackground = Color(0xFFF5F5F5),
-    surface = Color(0xFF0E150E),
+    surface = Color(0xFF1E2126),
     onSurface = Color(0xFFF5F5F5),
-    surfaceVariant = Color(0xFF182118),
-    onSurfaceVariant = Color(0xFF9AA69A),
-    outline = Color(0xFF2A3A2A),
-    outlineVariant = Color(0xFF1C271C),
+    surfaceVariant = Color(0xFF262A31),
+    onSurfaceVariant = Color(0xFF9BA1A6),
+    outline = Color(0xFF30353D),
+    outlineVariant = Color(0xFF23262D),
     error = Color(0xFFFF453A),
     onError = Color.Black
 )
@@ -53,14 +55,15 @@ internal val LightBitchatColorScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF002C5C),
     tertiary = LightBitchatPalette.accentOrange,
     onTertiary = Color.Black,
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF131A13),
-    surface = Color(0xFFF2F6F2),
-    onSurface = Color(0xFF131A13),
-    surfaceVariant = Color(0xFFE7EDE7),
-    onSurfaceVariant = Color(0xFF4C574C),
-    outline = Color(0xFFCBD6CB),
-    outlineVariant = Color(0xFFDEE6DE),
+    // BitSeedChat v3 light surfaces: soft neutral grey behind pure-white cards.
+    background = Color(0xFFF4F5F4),
+    onBackground = Color(0xFF14181A),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF14181A),
+    surfaceVariant = Color(0xFFEBEDEB),
+    onSurfaceVariant = Color(0xFF5A6165),
+    outline = Color(0xFFD9DDD9),
+    outlineVariant = Color(0xFFE4E7E4),
     error = Color(0xFFD70015),
     onError = Color.White
 )

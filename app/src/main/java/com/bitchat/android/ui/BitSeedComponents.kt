@@ -1,0 +1,174 @@
+package com.bitchat.android.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.bitchat.android.R
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * BitSeedChat v3 signature components.
+ *
+ * These are the ownable visual marks of the approved design: the dotted seeder arc,
+ * the "no server" privacy pill, and the interlocked-rings glyph (two people linked
+ * directly, nobody in between). They are pure presentation — no transport, session,
+ * or storage code lives here.
+ */
+
+/**
+ * Two interlocked ring outlines, drawn rather than shipped as an image so the glyph
+ * stays crisp at any size and can take any tint (brand button, empty states, cards).
+ */
+@Composable
+fun RingsGlyph(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.13f
+        val radius = size.minDimension * 0.30f
+        val centerY = size.height / 2f
+        val offsetX = radius * 0.58f
+        drawCircle(
+            color = color,
+            radius = radius,
+            center = Offset(size.width / 2f - offsetX, centerY),
+            style = Stroke(width = strokeWidth)
+        )
+        drawCircle(
+            color = color,
+            radius = radius,
+            center = Offset(size.width / 2f + offsetX, centerY),
+            style = Stroke(width = strokeWidth)
+        )
+    }
+}
+
+/**
+ * The dotted arc from the approved chats-screen card: dots rise along a shallow
+ * semicircle, smallest at the ends and largest at the crown — seeds spreading
+ * outward from a point. Drawn with the theme primary so it follows the brand green.
+ */
+@Composable
+fun SeederArc(modifier: Modifier = Modifier) {
+    val arcColor = MaterialTheme.colorScheme.primary
+    Canvas(modifier = modifier) {
+        val dotCount = 15
+        val centerX = size.width / 2f
+        val baseY = size.height * 0.98f
+        val radiusX = size.width * 0.48f
+        val radiusY = size.height * 0.92f
+        for (i in 0 until dotCount) {
+            val t = i / (dotCount - 1).toFloat()
+            val angle = Math.PI * (1.0 - t)
+            val x = centerX + (radiusX * cos(angle)).toFloat()
+            val y = baseY - (radiusY * sin(angle)).toFloat()
+            val middle = 1f - abs(t - 0.5f) * 2f
+            val radius = (3f + 5f * middle).dp.toPx() / 2f
+            drawCircle(color = arcColor, radius = radius, center = Offset(x, y))
+        }
+    }
+}
+
+/**
+ * Signature card at the top of the conversations list: the seeder arc over a live
+ * status line. Counts are real — nearby peers come from the mesh layer and the chat
+ * count is the conversations + joined channels this device can carry for.
+ */
+@Composable
+fun SeederArcCard(
+    nearbyCount: Int,
+    chatCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            SeederArc(
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(42.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = pluralStringResource(
+                    R.plurals.bitseed_friends_nearby, nearbyCount, nearbyCount
+                ) + " · " + pluralStringResource(
+                    R.plurals.bitseed_seeding_for_chats, chatCount, chatCount
+                ),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
+ * The privacy pill from the approved chat screen: a small centred chip under the
+ * conversation header stating the product's core promise — no server holds this chat.
+ */
+@Composable
+fun NoServerPill(modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(percent = 50),
+        color = colorScheme.surfaceVariant,
+        shadowElevation = 1.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(12.dp),
+                tint = colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.bitseed_no_server_pill),
+                style = MaterialTheme.typography.labelMedium,
+                color = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

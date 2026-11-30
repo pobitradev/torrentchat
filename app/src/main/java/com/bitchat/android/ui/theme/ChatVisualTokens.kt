@@ -1,32 +1,29 @@
 package com.bitchat.android.ui.theme
 
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitchat.android.R
 
 /**
- * The bundled Geist Mono family used throughout the app.
+ * BitSeedChat v3 typeface: the system sans, app-wide.
  *
- * Keeping the fonts in the APK preserves offline behavior and guarantees that the design-spec
- * metrics do not depend on which monospace family a device happens to provide.
+ * Upstream BitChat set every surface in bundled Geist Mono, which is most of its
+ * terminal character. The approved BitSeedChat design is a friendly messenger —
+ * rounded sans, larger body text — so this single token now resolves to the
+ * platform default sans and every call site follows. The token keeps its name
+ * because hundreds of call sites reference it; the Geist fonts remain in the
+ * APK for any surface that asks for a monospace family explicitly.
  */
-internal val BitchatFontFamily = FontFamily(
-    Font(R.font.geist_mono_regular, FontWeight.Normal),
-    Font(R.font.geist_mono_medium, FontWeight.Medium),
-    Font(R.font.geist_mono_semibold, FontWeight.SemiBold),
-    Font(R.font.geist_mono_bold, FontWeight.Bold),
-)
+internal val BitchatFontFamily: FontFamily = FontFamily.Default
 
 /** Exact typography, spacing, and opacity values exported for the chat transcript. */
 internal object ChatVisualTokens {
-    val MessageBodyFontSize: TextUnit = 14.sp
-    val MessageBodyLineHeight: TextUnit = 20.sp
+    val MessageBodyFontSize: TextUnit = 15.sp
+    val MessageBodyLineHeight: TextUnit = 21.sp
     val SenderFontSize: TextUnit = 14.sp
     val SenderLineHeight: TextUnit = 16.sp
     val SystemActionFontSize: TextUnit = 12.sp

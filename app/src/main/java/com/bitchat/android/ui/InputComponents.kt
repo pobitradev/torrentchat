@@ -771,8 +771,11 @@ private fun RecordingCancelButton(
 }
 
 /**
- * Send affordance. Only rendered when there is something to send, so its mere presence is the
- * signal; it does not need to shout in the terminal's full-brightness green as well.
+ * Send affordance. Only rendered when there is something to send, so its mere presence is
+ * the signal. BitSeedChat v3 renders it as a solid brand-green disc with a white paper
+ * plane in every conversation, matching the approved mockups; the former orange
+ * per-context accent is retired, so [isAccented] no longer changes the rendering and is
+ * kept only for call-site compatibility.
  */
 @Composable
 private fun SendButton(
@@ -785,24 +788,42 @@ private fun SendButton(
     val colorScheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.88f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "sendButtonScale"
+    )
 
-    ComposerActionSurface(
-        isActive = enabled,
-        isPressed = isPressed,
-        // Private chats and channels keep their orange identity, disc and glyph together.
-        activeColor = if (isAccented) palette.accentOrange else colorScheme.primary,
-        modifier = modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled
-        ) { onSend() }
-    ) { tint ->
-        Icon(
-            imageVector = Icons.Filled.ArrowUpward,
-            contentDescription = stringResource(id = R.string.send_message),
-            modifier = Modifier.size(ComposerIconSize),
-            tint = tint
-        )
+    Box(
+        modifier = modifier
+            .size(ComposerButtonSize)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) { onSend() },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(ComposerButtonDisc)
+                .scale(scale)
+                .background(
+                    if (enabled) colorScheme.primary else palette.inputButton,
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Send,
+                contentDescription = stringResource(id = R.string.send_message),
+                modifier = Modifier.size(ComposerIconSize),
+                tint = if (enabled) Color.White else colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

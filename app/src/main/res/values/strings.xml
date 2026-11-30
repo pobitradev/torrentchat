@@ -670,4 +670,15 @@
     <string name="cd_show_whole_globe">Show the whole globe</string>
     <string name="cd_globe_activity">%1$d active chats, %2$d people online</string>
     <string name="cd_channel_activity">%1$d people, %2$d messages in the last hour</string>
+
+    <!-- BitSeedChat v3 signature elements -->
+    <string name="bitseed_no_server_pill">No server holds this chat</string>
+    <plurals name="bitseed_friends_nearby">
+        <item quantity="one">%d friend nearby</item>
+        <item quantity="other">%d friends nearby</item>
+    </plurals>
+    <plurals name="bitseed_seeding_for_chats">
+        <item quantity="one">seeding for %d chat</item>
+        <item quantity="other">seeding for %d chats</item>
+    </plurals>
 </resources>

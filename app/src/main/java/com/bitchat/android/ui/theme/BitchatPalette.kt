@@ -33,6 +33,11 @@ data class BitchatPalette(
     val inputButton: Color,
 
     // MARK: - Extra semantics
+    /**
+     * Fill for the user's own message bubbles (BitSeedChat v3): a soft green tint in light
+     * mode and a deep green in night mode, replacing the per-author colour wash for self.
+     */
+    val ownBubble: Color,
     /** Timestamps, placeholders, section labels, disabled states. */
     val textTertiary: Color,
     /** Self, mentions targeting you, unread DMs. */
@@ -49,12 +54,13 @@ data class BitchatPalette(
 )
 
 val DarkBitchatPalette = BitchatPalette(
-    inputOutline = Color(0xFF333635),
-    inputOutlineFocused = Color(0xFF5A605D),
-    inputSurface = Color(0xFF0B0B0B),
-    inputSurfaceFocused = Color(0xFF151515),
-    inputButton = Color(0xFF1E1E1E),
-    textTertiary = Color(0xFF6B776B),
+    inputOutline = Color(0xFF2E3238),
+    inputOutlineFocused = Color(0xFF4A5058),
+    inputSurface = Color(0xFF22252B),
+    inputSurfaceFocused = Color(0xFF262A31),
+    inputButton = Color(0xFF2A2E35),
+    ownBubble = Color(0xFF1F5632),
+    textTertiary = Color(0xFF7A8288),
     accentOrange = Color(0xFFFF9F0A),
     accentPurple = Color(0xFFBF5AF2),
     peerColors = PeerColorStyle.Dark,
@@ -63,10 +69,11 @@ val DarkBitchatPalette = BitchatPalette(
 val LightBitchatPalette = BitchatPalette(
     inputOutline = Color(0xFFCFD3D1),
     inputOutlineFocused = Color(0xFF8E9490),
-    inputSurface = Color(0xFFFAFAFA),
-    inputSurfaceFocused = Color(0xFFF2F2F2),
+    inputSurface = Color(0xFFFFFFFF),
+    inputSurfaceFocused = Color(0xFFF7F8F7),
     inputButton = Color(0xFFE8E8E8),
-    textTertiary = Color(0xFF757F75),
+    ownBubble = Color(0xFFCDEBC9),
+    textTertiary = Color(0xFF7C8387),
     accentOrange = Color(0xFFFF9500),
     accentPurple = Color(0xFFAF52DE),
     peerColors = PeerColorStyle.Light,
