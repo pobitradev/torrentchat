@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalView
 // Standard UI semantics live in Material so stock components and custom Bitchat composables
 // share one source of truth. LocalBitchatPalette below only supplies app-specific extra colors.
 internal val DarkBitchatColorScheme = darkColorScheme(
-    primary = Color(0xFF32D74B),
+    primary = Color(0xFF97CA57),
     onPrimary = Color.Black,
     primaryContainer = Color(0xFF163D1D),
     onPrimaryContainer = Color(0xFFB8F5C1),
@@ -43,7 +43,7 @@ internal val DarkBitchatColorScheme = darkColorScheme(
 )
 
 internal val LightBitchatColorScheme = lightColorScheme(
-    primary = Color(0xFF248A3D),
+    primary = Color(0xFF97CA57),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD5F1D8),
     onPrimaryContainer = Color(0xFF0A3212),
