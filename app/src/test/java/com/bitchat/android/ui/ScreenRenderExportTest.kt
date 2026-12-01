@@ -3,7 +3,10 @@ package com.bitchat.android.ui
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,10 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
@@ -80,15 +80,8 @@ class ScreenRenderExportTest {
             // settles one frame in before capturing.
             compose.mainClock.advanceTimeBy(500)
 
-            // Pump Robolectric's paused main looper: on Android the draw
-            // pass is driven by the Choreographer, not by the compose test
-            // clock, so advanceTimeBy alone never produces a frame and
-            // waitForIdle/captureToImage time out after 2000 ms even on
-            // fully static content. (Round 7 froze the clock, but the
-            // blocker was never the animation clock: grep confirms no
-            // infinite animation in the welcome/components composables.)
-            // Bounded idleFor, not idle(): view-model screens may keep
-            // re-posting work to the main looper.
+            // Pump Robolectric's paused main looper so the layout traversal
+            // posted by the state change runs before we wait for idle.
             shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
 
             try {
@@ -98,7 +91,32 @@ class ScreenRenderExportTest {
                 // on screen is still the frame worth capturing.
                 shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
             }
-            val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+
+            // Draw the compose root view straight into a bitmap canvas.
+            // onRoot().captureToImage() CANNOT work under Robolectric, and
+            // no amount of pre-pumping fixes it — proven from the
+            // compose-ui-test 1.11.4 sources (round 9 diagnosis): its
+            // internal View.forceRedraw posts invalidate() to the paused
+            // main looper and then waits 2000 ms in a Thread.sleep loop
+            // that never pumps that looper, so the draw never happens and
+            // captureToImage always throws "Condition still not satisfied
+            // after 2000 ms" (the ONLY waitUntil(2000) in the library; the
+            // failing call was never waitForIdle). A direct View.draw
+            // needs no Choreographer frame, no PixelCopy and no looper
+            // pump: AndroidComposeView.dispatchDraw draws the composition
+            // synchronously into whatever canvas it is given, and under
+            // @GraphicsMode(NATIVE) that canvas is real Skia, so the
+            // bitmap holds real pixels.
+            val activity = compose.activity
+            val content = activity.findViewById<ViewGroup>(android.R.id.content)
+            val rootView: View = content.getChildAt(0) ?: content
+            val width = rootView.width
+            val height = rootView.height
+            if (width <= 0 || height <= 0) {
+                error("compose root not laid out (${width}x${height})")
+            }
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            rootView.draw(Canvas(bitmap))
             val file = File(outDir, "$name.png")
             file.outputStream().use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
@@ -125,12 +143,12 @@ class ScreenRenderExportTest {
         results += "BitsMsg screen renders — real production composables, synthetic data only."
 
         // Freeze the test clock: several screens carry infinite animations
-        // (connection glow) and captureToImage waits for idle, so with the
-        // clock auto-advancing it times out after 2000 ms instead of
-        // capturing. Frozen, each capture takes the frame at a fixed time.
-        // NOTE (round 8): the freeze alone did NOT fix the timeout — the
-        // draw pass is Choreographer-driven, so capture() also pumps the
-        // paused main looper before waiting for idle; see there.
+        // (connection glow) and waitForIdle would chase them forever, so
+        // with the clock auto-advancing it never settles. Frozen, each
+        // capture takes the frame at a fixed time.
+        // NOTE (round 9): the 2000 ms timeout was never waitForIdle — it
+        // was captureToImage's internal forceRedraw (see capture()); the
+        // capture now draws the root view straight into a bitmap canvas.
         compose.mainClock.autoAdvance = false
 
         // View-model screens, attempted with the app's real services.
