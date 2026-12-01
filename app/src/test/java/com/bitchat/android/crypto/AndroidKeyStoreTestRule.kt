@@ -79,7 +79,7 @@ class AndroidKeyStoreTestRule : TestRule {
     }
 }
 
-private class AndroidKeyStoreTestProvider : Provider(
+class AndroidKeyStoreTestProvider : Provider(
     "AndroidKeyStore",
     1.0,
     "Test-only in-memory AndroidKeyStore for Robolectric unit tests"
@@ -99,7 +99,7 @@ private class AndroidKeyStoreTestProvider : Provider(
  *
  * Aliases are stored lower-cased: KeyStore aliases are case-insensitive.
  */
-private class InMemoryKeyStoreSpi : KeyStoreSpi() {
+class InMemoryKeyStoreSpi : KeyStoreSpi() {
 
     companion object {
         private val entries = ConcurrentHashMap<String, KeyStore.Entry>()
@@ -240,7 +240,7 @@ private class InMemoryKeyStoreSpi : KeyStoreSpi() {
  * the keystore alias; the generated key must land in the keystore under that
  * alias so a later `KeyStore.getEntry(alias)` finds it.
  */
-private class AndroidKeyStoreAesKeyGeneratorSpi : KeyGeneratorSpi() {
+class AndroidKeyStoreAesKeyGeneratorSpi : KeyGeneratorSpi() {
     private var alias: String? = null
     private var keySize: Int = 256
 
