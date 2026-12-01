@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -37,8 +38,8 @@ import java.util.*
 import java.util.Calendar
 
 /**
- * Location Notes Sheet - EXACT iOS UI match for bitchat
- * Matches iOS LocationNotesView.swift exactly in style, colors, fonts, and text
+ * Location Notes Sheet - BitSeedChat v3 cards list for notes left at this place.
+ * Notes data flow is unchanged; only the presentation is v3.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,7 +157,7 @@ fun LocationNotesSheet(
                     else -> {
                         items(notes, key = { it.id }) { note ->
                             NoteRow(note = note)
-                            Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                         }
                         item {
                             Spacer(modifier = Modifier.height(24.dp))
@@ -261,7 +262,7 @@ private fun LocationNotesHeader(
             text = stringResource(R.string.location_notes_description),
             fontFamily = BitchatFontFamily,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         
         // Relays paused message if no relays
@@ -271,7 +272,7 @@ private fun LocationNotesHeader(
                 text = stringResource(R.string.location_notes_relays_unavailable),
                 fontFamily = BitchatFontFamily,
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -287,10 +288,16 @@ private fun NoteRow(note: LocationNotesManager.Note) {
     val baseName = note.displayName.split("#", limit = 2).firstOrNull() ?: note.displayName
     val ts = timestampText(note.createdAt)
     
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         // First row: @nickname and timestamp
         Row(
@@ -311,7 +318,7 @@ private fun NoteRow(note: LocationNotesManager.Note) {
                     text = ts,
                     fontFamily = BitchatFontFamily,
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -326,6 +333,7 @@ private fun NoteRow(note: LocationNotesManager.Note) {
             color = MaterialTheme.colorScheme.onSurface
         )
     }
+    }
 }
 
 /**
@@ -333,10 +341,16 @@ private fun NoteRow(note: LocationNotesManager.Note) {
  */
 @Composable
 private fun NoRelaysRow(onRetry: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(
             text = stringResource(R.string.location_notes_no_relays_title),
@@ -350,16 +364,13 @@ private fun NoRelaysRow(onRetry: () -> Unit) {
             text = stringResource(R.string.location_notes_no_relays_desc),
             fontFamily = BitchatFontFamily,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.retry),
-            fontFamily = BitchatFontFamily,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onRetry)
-        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(onClick = onRetry) {
+            Text(text = stringResource(R.string.retry))
+        }
+    }
     }
 }
 
@@ -368,10 +379,16 @@ private fun NoRelaysRow(onRetry: () -> Unit) {
  */
 @Composable
 private fun LoadingRow() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -384,8 +401,9 @@ private fun LoadingRow() {
             text = stringResource(R.string.loading_location_notes),
             fontFamily = BitchatFontFamily,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
     }
 }
 
@@ -394,10 +412,16 @@ private fun LoadingRow() {
  */
 @Composable
 private fun EmptyRow() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(
             text = stringResource(R.string.location_notes_empty_title),
@@ -411,8 +435,9 @@ private fun EmptyRow() {
             text = stringResource(R.string.location_notes_empty_desc),
             fontFamily = BitchatFontFamily,
             fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
     }
 }
 
@@ -421,10 +446,16 @@ private fun EmptyRow() {
  */
 @Composable
 private fun ErrorRow(message: String, onDismiss: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
             horizontalArrangement = Arrangement.Start,
@@ -450,6 +481,7 @@ private fun ErrorRow(message: String, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onDismiss)
         )
+    }
     }
 }
 

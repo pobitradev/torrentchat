@@ -73,7 +73,6 @@ import com.bitchat.android.net.ArtiTorManager
 import com.bitchat.android.net.TorMode
 import com.bitchat.android.net.TorPreferenceManager
 import com.bitchat.android.ui.theme.BitchatMotion
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.wifiaware.WifiAwareController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -176,7 +175,6 @@ fun LocationChannelsSheet(
     }
 
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     val standardGreen = colorScheme.primary
     val standardBlue = colorScheme.secondary
 
@@ -289,7 +287,7 @@ fun LocationChannelsSheet(
                             val isBookmarked = bookmarksStore.isBookmarked(channel.geohash)
 
                             Column {
-                                AboutSectionLabel(text = stringResource(R.string.cd_teleported))
+                                AboutSectionLabel(text = stringResource(R.string.bitseed_chosen_place))
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -328,7 +326,7 @@ fun LocationChannelsSheet(
                     if (bookmarks.isNotEmpty()) {
                         item(key = "bookmarks_card") {
                             Column {
-                                AboutSectionLabel(text = stringResource(R.string.bookmarked))
+                                AboutSectionLabel(text = stringResource(R.string.bitseed_saved_places))
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -621,7 +619,7 @@ fun LocationChannelsSheet(
                                     text = stringResource(R.string.tor_not_available_in_this_build),
                                     fontSize = 12.sp,
                                     fontFamily = BitchatFontFamily,
-                                    color = palette.textTertiary,
+                                    color = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(
                                         start = AboutHorizontalPadding + ChannelRowHorizontal,
                                         top = 8.dp
@@ -652,7 +650,7 @@ fun LocationChannelsSheet(
                     modifier = modifier.align(Alignment.TopCenter),
                     title = {
                         BitchatSheetTitle(
-                            text = stringResource(R.string.location_channels_title)
+                            text = stringResource(R.string.bitseed_nearby_places_title)
                         )
                     }
                 )
@@ -878,7 +876,6 @@ private fun CustomGeohashRow(
     onTeleport: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val coroutineScope = rememberCoroutineScope()
@@ -888,7 +885,7 @@ private fun CustomGeohashRow(
     // Typing the last character of a valid geohash arms the button; cross-fading both the label
     // and its container makes that the moment the row confirms the input is usable.
     val teleportColor by animateColorAsState(
-        targetValue = if (isValid) colorScheme.primary else palette.textTertiary,
+        targetValue = if (isValid) colorScheme.primary else colorScheme.onSurfaceVariant,
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "teleportLabel"
     )
@@ -929,7 +926,7 @@ private fun CustomGeohashRow(
             text = stringResource(R.string.hash_symbol),
             fontSize = 14.sp,
             fontFamily = BitchatFontFamily,
-            color = palette.textTertiary
+            color = colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.width(4.dp))
@@ -968,7 +965,7 @@ private fun CustomGeohashRow(
                         text = stringResource(R.string.geohash_placeholder),
                         fontSize = 14.sp,
                         fontFamily = BitchatFontFamily,
-                        color = palette.textTertiary
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
                 inner()
@@ -999,7 +996,7 @@ private fun CustomGeohashRow(
             modifier = Modifier.scale(teleportScale)
         ) {
             Text(
-                text = stringResource(R.string.teleport).uppercase(),
+                text = stringResource(R.string.bitseed_go_there).uppercase(),
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
                 fontWeight = FontWeight.Medium,
@@ -1023,8 +1020,6 @@ private fun ChannelSettingsToggleRow(
     statusIndicator: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1034,7 +1029,7 @@ private fun ChannelSettingsToggleRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) colorScheme.primary else palette.textTertiary,
+            tint = if (enabled) colorScheme.primary else colorScheme.onSurfaceVariant,
             modifier = Modifier.size(ChannelLeadingSlot)
         )
         Spacer(modifier = Modifier.width(ChannelLeadingGutter))
@@ -1051,7 +1046,7 @@ private fun ChannelSettingsToggleRow(
                     fontFamily = BitchatFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (enabled) colorScheme.onSurface else palette.textTertiary
+                    color = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
                 )
                 statusIndicator?.invoke()
             }
@@ -1060,7 +1055,7 @@ private fun ChannelSettingsToggleRow(
                 fontFamily = BitchatFontFamily,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
-                color = if (enabled) colorScheme.onSurfaceVariant else palette.textTertiary
+                color = if (enabled) colorScheme.onSurfaceVariant else colorScheme.onSurfaceVariant
             )
         }
         Spacer(modifier = Modifier.width(16.dp))
@@ -1122,12 +1117,12 @@ private fun geohashTitleWithCount(channel: GeohashChannel, participantCount: Int
         ctx.resources.getQuantityString(R.plurals.people_count, participantCount, participantCount)
     }
     val levelName = when (channel.level) {
-        GeohashChannelLevel.BUILDING -> "Building"
-        GeohashChannelLevel.BLOCK -> stringResource(R.string.location_level_block)
-        GeohashChannelLevel.NEIGHBORHOOD -> stringResource(R.string.location_level_neighborhood)
-        GeohashChannelLevel.CITY -> stringResource(R.string.location_level_city)
-        GeohashChannelLevel.PROVINCE -> stringResource(R.string.location_level_province)
-        GeohashChannelLevel.REGION -> stringResource(R.string.location_level_region)
+        GeohashChannelLevel.BUILDING -> stringResource(R.string.bitseed_place_building)
+        GeohashChannelLevel.BLOCK -> stringResource(R.string.bitseed_place_block)
+        GeohashChannelLevel.NEIGHBORHOOD -> stringResource(R.string.bitseed_place_neighbourhood)
+        GeohashChannelLevel.CITY -> stringResource(R.string.bitseed_place_city)
+        GeohashChannelLevel.PROVINCE -> stringResource(R.string.bitseed_place_province)
+        GeohashChannelLevel.REGION -> stringResource(R.string.bitseed_place_region)
     }
     return "$levelName$TITLE_COUNT_SEP$peopleText"
 }

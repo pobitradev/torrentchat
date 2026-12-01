@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BitSeedChat v3 copy for the location surfaces (Nearby places, location notes,
+  place picker) and the hotspot sharing screen. New wording lives here so the
+  shared strings.xml stays untouched by this pass. Plain language only: places
+  are named the way people talk about them, never by geohash jargon.
+-->
+<resources>
+    <!-- Nearby places (location channels) -->
+    <string name="bitseed_nearby_places_title">Nearby places</string>
+    <string name="bitseed_saved_places">Saved places</string>
+    <string name="bitseed_chosen_place">Chosen place</string>
+    <string name="bitseed_place_building">This building</string>
+    <string name="bitseed_place_block">This block</string>
+    <string name="bitseed_place_neighbourhood">Neighbourhood</string>
+    <string name="bitseed_place_city">City</string>
+    <string name="bitseed_place_province">Province</string>
+    <string name="bitseed_place_region">Region</string>
+    <string name="bitseed_go_there">Go there</string>
+
+    <!-- People in a place -->
+    <string name="bitseed_person_here_now">Here now</string>
+    <string name="bitseed_person_joined_from_elsewhere">Joined from elsewhere</string>
+    <string name="bitseed_person_you">You</string>
+
+    <!-- Location notes states -->
+    <string name="bitseed_notes_acquiring_title">Finding this place…</string>
+    <string name="bitseed_notes_acquiring_body">Please wait while we work out where you are.</string>
+    <string name="bitseed_notes_unavailable_title">Location unavailable</string>
+    <string name="bitseed_notes_unavailable_body">BitSeedChat needs location permission to show notes for this place.</string>
+    <string name="bitseed_notes_enable_location">Enable location</string>
+
+    <!-- Place picker (globe chrome) -->
+    <string name="bitseed_choose_place_title">Choose a place</string>
+
+    <!-- Hotspot sharing -->
+    <string name="bitseed_hotspot_title">Share BitSeedChat</string>
+    <string name="bitseed_hotspot_intro_title">Share BitSeedChat offline</string>
+    <string name="bitseed_hotspot_how_title">How it works</string>
+    <string name="bitseed_hotspot_step_1">1. Your phone creates a Wi-Fi hotspot</string>
+    <string name="bitseed_hotspot_step_2">2. Others connect to your hotspot</string>
+    <string name="bitseed_hotspot_step_3">3. They scan a QR code or enter an address</string>
+    <string name="bitseed_hotspot_step_4">4. BitSeedChat downloads directly to their phone</string>
+    <string name="bitseed_hotspot_permission_title">Permission needed</string>
+    <string name="bitseed_hotspot_permission_android17">BitSeedChat needs nearby devices and local network access to create a Wi-Fi hotspot and serve the app to connected devices.</string>
+    <string name="bitseed_hotspot_permission_tiramisu">BitSeedChat needs nearby devices permission to create a Wi-Fi hotspot for sharing the app offline.</string>
+    <string name="bitseed_hotspot_permission_legacy">BitSeedChat needs location permission to create a Wi-Fi hotspot. This is required by Android for Wi-Fi sharing, but no location data is collected.</string>
+    <string name="bitseed_hotspot_note_title">Note</string>
+    <string name="bitseed_hotspot_note_body">This will create a Wi-Fi hotspot on your phone. Your current Wi-Fi connection may be interrupted.</string>
+    <string name="bitseed_hotspot_start">Start hotspot</string>
+    <string name="bitseed_hotspot_starting">Starting hotspot…</string>
+    <string name="bitseed_hotspot_active">Hotspot is on</string>
+    <string name="bitseed_hotspot_connected">%1$d device(s) connected</string>
+    <string name="bitseed_hotspot_tab_wifi">Wi-Fi</string>
+    <string name="bitseed_hotspot_tab_download">Download</string>
+    <string name="bitseed_hotspot_step_wifi">Step 1: Connect to Wi-Fi</string>
+    <string name="bitseed_hotspot_scan_wifi">Have others scan this QR code to connect:</string>
+    <string name="bitseed_hotspot_manual">Or enter it manually:</string>
+    <string name="bitseed_hotspot_ssid_label">Network name</string>
+    <string name="bitseed_hotspot_password_label">Password</string>
+    <string name="bitseed_hotspot_step_download">Step 2: Download BitSeedChat</string>
+    <string name="bitseed_hotspot_scan_url">After connecting to the Wi-Fi, scan this QR code:</string>
+    <string name="bitseed_hotspot_browser">Or open this in a browser:</string>
+    <string name="bitseed_hotspot_url_label">Download address</string>
+    <string name="bitseed_hotspot_instructions_title">Instructions</string>
+    <string name="bitseed_hotspot_instructions_body">1. Make sure you are connected to the Wi-Fi network above\n2. Open a web browser on your phone\n3. Visit the address above or scan the QR code\n4. Tap Download BitSeedChat\n5. Install the downloaded app</string>
+    <string name="bitseed_hotspot_error_title">Something went wrong</string>
+    <string name="bitseed_hotspot_try_again">Try again</string>
+    <string name="bitseed_hotspot_close">Close</string>
+    <string name="bitseed_hotspot_copy">Copy</string>
+    <string name="bitseed_hotspot_wifi_qr">Wi-Fi QR code</string>
+    <string name="bitseed_hotspot_url_qr">Download QR code</string>
+</resources>

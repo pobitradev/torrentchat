@@ -46,7 +46,6 @@ fun GeohashPeopleList(
     val nickname by viewModel.nickname.collectAsStateWithLifecycle()
     val unreadPrivateMessages by viewModel.unreadPrivateMessages.collectAsStateWithLifecycle()
 
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     val currentGeohash = (selectedLocationChannel as? com.bitchat.android.geohash.ChannelID.Location)
         ?.channel?.geohash
@@ -145,7 +144,7 @@ fun GeohashPeopleList(
                     text = stringResource(R.string.nobody_around),
                     fontFamily = BitchatFontFamily,
                     fontSize = 12.sp,
-                    color = palette.textTertiary,
+                    color = colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(
                         horizontal = SheetRowHorizontal,
                         vertical = SheetRowVertical
@@ -188,7 +187,7 @@ fun GeohashPeopleList(
             }
 
             if (sections.teleportedIn.isNotEmpty()) {
-                AboutSectionLabel(text = stringResource(R.string.section_teleported_in))
+                AboutSectionLabel(text = stringResource(R.string.bitseed_person_joined_from_elsewhere))
                 PeopleCard(
                     people = sections.teleportedIn,
                     row = { personRow(it) }
@@ -318,7 +317,7 @@ private fun GeohashPersonItem(
         viewModel.peerIdentityForNostrPubkey(person.id),
         palette
     )
-    val baseColor = if (isMe) palette.accentOrange else assignedColor
+    val baseColor = if (isMe) colorScheme.tertiary else assignedColor
 
     Row(
         modifier = Modifier
@@ -339,45 +338,65 @@ private fun GeohashPersonItem(
                         stringResource(R.string.section_on_location)
                     },
                     modifier = Modifier.size(13.dp),
-                    tint = if (isTeleported) palette.accentPurple else colorScheme.primary
+                    tint = if (isTeleported) colorScheme.secondary else colorScheme.primary
                 )
             }
         )
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Row(
+        Column(
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = baseName,
+                    fontFamily = BitchatFontFamily,
+                    fontSize = 14.sp,
+                    fontWeight = if (isMe) FontWeight.Bold else FontWeight.Medium,
+                    color = baseColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (suffix.isNotEmpty()) {
+                    Text(
+                        text = suffix,
+                        fontFamily = BitchatFontFamily,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = baseColor.copy(alpha = SUFFIX_ALPHA)
+                    )
+                }
+
+                if (isMe) {
+                    Text(
+                        text = stringResource(R.string.you_suffix),
+                        fontFamily = BitchatFontFamily,
+                        fontSize = 14.sp,
+                        color = baseColor
+                    )
+                }
+            }
+
+            // One status line, v3 card-row style: where this person is joining from.
             Text(
-                text = baseName,
+                text = stringResource(
+                    when {
+                        isMe -> R.string.bitseed_person_you
+                        isTeleported -> R.string.bitseed_person_joined_from_elsewhere
+                        else -> R.string.bitseed_person_here_now
+                    }
+                ),
                 fontFamily = BitchatFontFamily,
-                fontSize = 14.sp,
-                fontWeight = if (isMe) FontWeight.Bold else FontWeight.Medium,
-                color = baseColor,
+                fontSize = 12.sp,
+                color = colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            if (suffix.isNotEmpty()) {
-                Text(
-                    text = suffix,
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = baseColor.copy(alpha = SUFFIX_ALPHA)
-                )
-            }
-
-            if (isMe) {
-                Text(
-                    text = stringResource(R.string.you_suffix),
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 14.sp,
-                    color = baseColor
-                )
-            }
         }
 
         if (hasUnreadDM) {
@@ -387,7 +406,7 @@ private fun GeohashPersonItem(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .size(18.dp),
-                tint = palette.accentOrange
+                tint = colorScheme.tertiary
             )
         }
     }

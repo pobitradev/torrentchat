@@ -63,7 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.res.ResourcesCompat
+import android.graphics.Typeface
 import com.bitchat.android.R
 import com.bitchat.android.geohash.Geohash
 import com.bitchat.android.geohash.GeohashChannelLevel
@@ -84,7 +84,6 @@ import com.bitchat.android.ui.globe.markerColor
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.ui.theme.BitchatMotion
 import com.bitchat.android.ui.theme.BitchatTheme
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -189,7 +188,6 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                 }
 
                 val colorScheme = MaterialTheme.colorScheme
-                val palette = LocalBitchatPalette.current
                 val dark = colorScheme.background.luminance() < 0.5f
                 val globeColors = remember(colorScheme, dark) {
                     if (dark) {
@@ -224,19 +222,19 @@ class GeohashPickerActivity : OrientationAwareActivity() {
                         )
                     }
                 }
-                val activityColors = remember(colorScheme, palette) {
+                val activityColors = remember(colorScheme) {
                     GlobeActivityColors(
                         quiet = colorScheme.secondary,
                         active = colorScheme.primary,
-                        hot = palette.accentOrange,
+                        hot = colorScheme.tertiary,
                         text = Color.White,
                         quietText = colorScheme.onSurface,
                         selection = colorScheme.onSurface
                     )
                 }
 
-                val labelTypeface = remember { ResourcesCompat.getFont(context, R.font.geist_mono_medium) }
-                val labelTypefaceBold = remember { ResourcesCompat.getFont(context, R.font.geist_mono_semibold) }
+                val labelTypeface = remember { Typeface.DEFAULT }
+                val labelTypefaceBold = remember { Typeface.DEFAULT_BOLD }
 
                 // Geohashes of a tapped cluster, shown as a pick list until one is chosen.
                 var cluster by remember { mutableStateOf<List<String>?>(null) }
@@ -415,6 +413,16 @@ class GeohashPickerActivity : OrientationAwareActivity() {
 }
 
 private const val CLUSTER_ZOOM_STEP = 2.6f
+
+/** Plain-language place names for the picker card; the underlying levels never change. */
+private fun placeLabelRes(level: GeohashChannelLevel): Int = when (level) {
+    GeohashChannelLevel.BUILDING -> R.string.bitseed_place_building
+    GeohashChannelLevel.BLOCK -> R.string.bitseed_place_block
+    GeohashChannelLevel.NEIGHBORHOOD -> R.string.bitseed_place_neighbourhood
+    GeohashChannelLevel.CITY -> R.string.bitseed_place_city
+    GeohashChannelLevel.PROVINCE -> R.string.bitseed_place_province
+    GeohashChannelLevel.REGION -> R.string.bitseed_place_region
+}
 private val ChromeShape = RoundedCornerShape(22.dp)
 private val ControlSize = 44.dp
 
@@ -488,12 +496,11 @@ private fun LiveActivityChip(
     snapshot: GeohashActivitySnapshot
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     val live = status == GeohashActivityMonitor.Status.LIVE
     val dotColor = when (status) {
         GeohashActivityMonitor.Status.LIVE -> colorScheme.primary
-        GeohashActivityMonitor.Status.CONNECTING -> palette.accentOrange
-        GeohashActivityMonitor.Status.OFFLINE -> palette.textTertiary
+        GeohashActivityMonitor.Status.CONNECTING -> colorScheme.tertiary
+        GeohashActivityMonitor.Status.OFFLINE -> colorScheme.onSurfaceVariant
     }
     val breathe by rememberInfiniteTransition(label = "liveDot").animateFloat(
         initialValue = 0.35f,
@@ -705,7 +712,6 @@ private fun SelectionSummary(
     onFocus: (String) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -719,7 +725,7 @@ private fun SelectionSummary(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${level.displayName.lowercase()} · $coverage",
+                    text = "${stringResource(placeLabelRes(level))} · $coverage",
                     fontFamily = BitchatFontFamily,
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant,
@@ -733,12 +739,12 @@ private fun SelectionSummary(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(Modifier.size(6.dp).background(palette.textTertiary.copy(alpha = 0.6f), CircleShape))
+                        Box(Modifier.size(6.dp).background(colorScheme.onSurfaceVariant.copy(alpha = 0.6f), CircleShape))
                         Text(
                             text = stringResource(R.string.globe_no_activity),
                             fontFamily = BitchatFontFamily,
                             fontSize = 12.sp,
-                            color = palette.textTertiary
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
