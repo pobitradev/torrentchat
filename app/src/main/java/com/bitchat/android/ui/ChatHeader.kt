@@ -49,7 +49,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.RowScope
 import com.bitchat.android.R
-import com.bitchat.android.core.ui.component.button.BitChatBrandButton
 import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.net.ArtiTorManager
 import com.bitchat.android.net.TorMode
@@ -63,6 +62,19 @@ import com.bitchat.android.ui.theme.LocalBitchatPalette
 
 /** Height of the chat top bar. Taller than the old 42.dp so 44.dp tap targets fit properly. */
 val ChatHeaderHeight = 52.dp
+
+/**
+ * Height of a conversation header (private chat, channel): tall enough for the
+ * avatar circle plus the name-over-lane-badge two-line title from the approved
+ * BitSeedChat design.
+ */
+val ConversationHeaderHeight = 68.dp
+
+/**
+ * Total height of the main header: the brand row ([ChatHeaderHeight]) plus the
+ * profile row carrying the nickname editor.
+ */
+val MainHeaderHeight = 100.dp
 
 /**
  * The single visible glyph size used by every icon in the top bar.
@@ -407,11 +419,11 @@ internal fun conversationTransportIcon(
 /**
  * The shared chrome for a conversation header — private chats and channels alike.
  *
- * Deliberately built from the same tokens as [MainHeader] rather than from `TopAppBar`: identical
- * height, identical 12/8.dp edge insets, the leading glyph in a [HeaderTapTarget]-sized slot so it
- * lands exactly where the brand mark does, the same -6.dp optical nudge pulling the title toward
- * that glyph, and the same [HeaderTextSize]. Anything less and the header visibly shifts as you
- * move between the main timeline and a conversation.
+ * Deliberately built from the same tokens as [MainHeader] rather than from `TopAppBar`: the same
+ * 12/8.dp edge insets and the same [HeaderTextSize]. In its BitSeedChat v3 form it is taller than
+ * the brand row ([ConversationHeaderHeight]) and leads with an avatar circle, the conversation
+ * name in bold, and a lane badge underneath naming the transport — the messenger layout from the
+ * approved design. Callers that pass no avatar keep the older glyph-led single-line form.
  *
  * Actions are right-aligned and unweighted, so a long title yields space to them rather than
  * pushing them off screen.
@@ -424,14 +436,19 @@ fun ConversationHeader(
     modifier: Modifier = Modifier,
     onTitleClick: (() -> Unit)? = null,
     leadingContentDescription: String? = null,
+    avatarText: String? = null,
+    avatarColor: Color = Color.Unspecified,
+    subtitle: String? = null,
+    @DrawableRes subtitleIconRes: Int? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val messengerStyle = avatarText != null
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(ChatHeaderHeight)
+            .height(ConversationHeaderHeight)
             .padding(start = HeaderInsetStart, end = HeaderInsetEnd),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -439,31 +456,53 @@ fun ConversationHeader(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.size(HeaderTapTarget),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(leadingIconRes),
-                    contentDescription = leadingContentDescription,
-                    modifier = Modifier.size(HeaderIconSize),
-                    tint = leadingIconTint
-                )
+            if (avatarText != null) {
+                // BitSeedChat v3: an avatar circle with the peer's initial, like every
+                // messenger the user already knows — not a bare transport glyph.
+                val resolvedAvatarColor =
+                    if (avatarColor == Color.Unspecified) colorScheme.primary else avatarColor
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(resolvedAvatarColor.copy(alpha = 0.18f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = avatarText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = resolvedAvatarColor
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+            } else {
+                Box(
+                    modifier = Modifier.size(HeaderTapTarget),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(leadingIconRes),
+                        contentDescription = leadingContentDescription,
+                        modifier = Modifier.size(HeaderIconSize),
+                        tint = leadingIconTint
+                    )
+                }
             }
 
-            // Same optical correction as the main header: the 44.dp tap target leaves more gap
-            // than the design wants between glyph and label.
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = HeaderTextSize,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .offset(x = (-6).dp)
-                    .then(
+            Column(
+                modifier = if (messengerStyle) Modifier else Modifier.offset(x = (-6).dp)
+            ) {
+                // Same optical correction as the main header in glyph mode: the 44.dp tap
+                // target leaves more gap than the design wants between glyph and label.
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = HeaderTextSize,
+                    fontWeight = if (messengerStyle) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (messengerStyle) colorScheme.onSurface else colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.then(
                         if (onTitleClick != null) {
                             Modifier
                                 .clip(HeaderClusterShape)
@@ -473,7 +512,35 @@ fun ConversationHeader(
                             Modifier
                         }
                     )
-            )
+                )
+
+                if (subtitle != null) {
+                    // Lane badge: which transport carries this conversation, in the
+                    // brand green, under the name — the mockup's status line.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(start = if (onTitleClick != null) 6.dp else 0.dp)
+                    ) {
+                        if (subtitleIconRes != null) {
+                            Icon(
+                                painter = painterResource(subtitleIconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
+                            color = colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
 
         Row(
@@ -701,7 +768,10 @@ private fun ChannelHeader(
         leadingIconTint = colorScheme.primary,
         leadingContentDescription = null,
         title = "#$channel",
-        onTitleClick = onSidebarClick
+        onTitleClick = onSidebarClick,
+        avatarText = "#",
+        subtitle = stringResource(R.string.bitseed_mesh_channel),
+        subtitleIconRes = R.drawable.ic_spec_routed
     ) {
         CloseButton(onClick = onBackClick)
     }
@@ -728,96 +798,143 @@ private fun MainHeader(
     val selectedLocationChannel by viewModel.selectedLocationChannel.collectAsStateWithLifecycle()
     val geohashPeople by viewModel.geohashPeople.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val crowdingMode = headerCrowdingMode(maxWidth)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Brand row: logo tile + wordmark on the left, the functional cluster on the
+        // right — the approved BitSeedChat chats-screen header. The nickname no
+        // longer competes for this row; it lives in the profile row underneath.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val crowdingMode = headerCrowdingMode(maxWidth)
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ChatHeaderHeight)
+                    .padding(start = HeaderInsetStart, end = HeaderInsetEnd),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The tile keeps the brand mark's behaviour exactly: single tap opens
+                // App Info, triple tap starts the panic wipe confirmation.
+                BrandLogoTile(
+                    onClick = onTitleClick,
+                    onTripleClick = onTripleTitleClick,
+                    contentDescription = stringResource(R.string.cd_open_about)
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Order, left to right: search, unread DMs, notes, channel, people.
+                // This cluster is measured before the weighted wordmark, so actions
+                // cannot be pushed off-screen by identity. Search opens the network
+                // sheet, which is where conversation search lives.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    HeaderIconButton(
+                        onClick = onSidebarClick,
+                        contentDescription = stringResource(R.string.search_conversations)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = stringResource(R.string.search_conversations),
+                            modifier = Modifier.size(HeaderIconSize),
+                            tint = colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (hasUnreadPrivateMessages.isNotEmpty()) {
+                        HeaderIconButton(
+                            onClick = { viewModel.openLatestUnreadPrivateChat() },
+                            contentDescription = stringResource(R.string.cd_unread_private_messages)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_spec_envelope),
+                                contentDescription = stringResource(R.string.cd_unread_private_messages),
+                                modifier = Modifier.size(HeaderIconSize),
+                                tint = palette.accentOrange
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        LocationNotesButton(
+                            viewModel = viewModel,
+                            onClick = onLocationNotesClick
+                        )
+
+                        LocationChannelsButton(
+                            viewModel = viewModel,
+                            onClick = onLocationChannelsClick,
+                            showLabel = crowdingMode != HeaderCrowdingMode.IconOnlyLocationChannel
+                        )
+                    }
+
+                    PeerCounter(
+                        connectedPeers = connectedPeers.filter { it != viewModel.myPeerID },
+                        joinedChannels = joinedChannels,
+                        hasUnreadChannels = hasUnreadChannels,
+                        isConnected = isConnected,
+                        selectedLocationChannel = selectedLocationChannel,
+                        geohashPeople = geohashPeople,
+                        onClick = onSidebarClick,
+                        showJoinedChannelCount = crowdingMode == HeaderCrowdingMode.Full
+                    )
+                }
+            }
+        }
+
+        // Profile row: avatar initial + the nickname editor + chevron. Editing works
+        // exactly as before — it is the same field, only its home moved out of the
+        // brand row.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(ChatHeaderHeight)
+                .height(MainHeaderHeight - ChatHeaderHeight)
                 .padding(start = HeaderInsetStart, end = HeaderInsetEnd),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Keep the brand and trailing actions fixed. Only the nickname yields under pressure.
-            BitChatBrandButton(
-                onClick = onTitleClick,
-                onTripleClick = onTripleTitleClick,
-                contentDescription = stringResource(R.string.cd_open_about),
-                modifier = Modifier.size(HeaderTapTarget),
-            )
-
-            // Nudge toward the brand glyph: the 44.dp tap target leaves more optical gap than the
-            // spacing between the mark and path label.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .offset(x = (-6).dp)
+                    .size(34.dp)
+                    .background(colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "/",
+                    text = nickname.trim().firstOrNull()?.uppercase() ?: "@",
                     style = MaterialTheme.typography.bodyMedium,
-                    fontSize = HeaderTextSize,
-                    // Dimmed: the slash is a separator, not content. At full brightness it competed
-                    // with the nickname beside it.
-                    color = colorScheme.primary.copy(alpha = 0.45f),
-                    modifier = Modifier.padding(end = 2.dp)
-                )
-
-                NicknameEditor(
-                    value = nickname,
-                    onValueChange = onNicknameChange,
-                    modifier = Modifier.weight(1f)
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
             }
 
-            // Order, left to right: unread DMs, notes, channel, people. This cluster is measured
-            // before the weighted nickname, so actions cannot be pushed off-screen by identity.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                if (hasUnreadPrivateMessages.isNotEmpty()) {
-                    HeaderIconButton(
-                        onClick = { viewModel.openLatestUnreadPrivateChat() },
-                        contentDescription = stringResource(R.string.cd_unread_private_messages)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_spec_envelope),
-                            contentDescription = stringResource(R.string.cd_unread_private_messages),
-                            modifier = Modifier.size(HeaderIconSize),
-                            tint = palette.accentOrange
-                        )
-                    }
-                }
+            Spacer(modifier = Modifier.width(10.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    LocationNotesButton(
-                        viewModel = viewModel,
-                        onClick = onLocationNotesClick
-                    )
+            NicknameEditor(
+                value = nickname,
+                onValueChange = onNicknameChange,
+                modifier = Modifier.weight(1f)
+            )
 
-                    LocationChannelsButton(
-                        viewModel = viewModel,
-                        onClick = onLocationChannelsClick,
-                        showLabel = crowdingMode != HeaderCrowdingMode.IconOnlyLocationChannel
-                    )
-                }
-
-                PeerCounter(
-                    connectedPeers = connectedPeers.filter { it != viewModel.myPeerID },
-                    joinedChannels = joinedChannels,
-                    hasUnreadChannels = hasUnreadChannels,
-                    isConnected = isConnected,
-                    selectedLocationChannel = selectedLocationChannel,
-                    geohashPeople = geohashPeople,
-                    onClick = onSidebarClick,
-                    showJoinedChannelCount = crowdingMode == HeaderCrowdingMode.Full
-                )
-            }
+            Text(
+                text = "›",
+                color = palette.textTertiary,
+                fontSize = 22.sp
+            )
         }
     }
 }
