@@ -6,6 +6,7 @@ import com.bitchat.android.noise.NoiseEncryptionService
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,6 +14,9 @@ import java.util.Arrays
 
 @RunWith(RobolectricTestRunner::class)
 class EncryptionServiceTest {
+
+    @get:Rule
+    val androidKeyStoreRule = AndroidKeyStoreTestRule()
 
     private lateinit var context: Context
     private lateinit var encryptionService: EncryptionService

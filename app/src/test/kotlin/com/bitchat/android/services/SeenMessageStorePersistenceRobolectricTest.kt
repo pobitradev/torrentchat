@@ -2,6 +2,7 @@ package com.bitchat.android.services
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.bitchat.android.crypto.AndroidKeyStoreTestRule
 import com.bitchat.android.identity.SecureIdentityStateManager
 import com.google.gson.Gson
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.atomic.AtomicInteger
@@ -21,6 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SeenMessageStorePersistenceRobolectricTest {
+
+    @get:Rule
+    val androidKeyStoreRule = AndroidKeyStoreTestRule()
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val gson = Gson()

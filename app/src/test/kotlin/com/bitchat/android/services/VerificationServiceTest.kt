@@ -2,18 +2,23 @@ package com.bitchat.android.services
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.bitchat.android.crypto.AndroidKeyStoreTestRule
 import com.bitchat.android.crypto.EncryptionService
 import com.bitchat.android.util.hexEncodedString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class VerificationServiceTest {
+
+    @get:Rule
+    val androidKeyStoreRule = AndroidKeyStoreTestRule()
     private lateinit var encryptionService: EncryptionService
 
     @Before

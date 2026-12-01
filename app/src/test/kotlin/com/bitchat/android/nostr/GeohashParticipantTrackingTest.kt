@@ -2,6 +2,7 @@ package com.bitchat.android.nostr
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.bitchat.android.crypto.AndroidKeyStoreTestRule
 import com.bitchat.android.services.AppStateStore
 import com.bitchat.android.ui.ChatState
 import com.bitchat.android.ui.DataManager
@@ -25,12 +26,16 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class GeohashParticipantTrackingTest {
+
+    @get:Rule
+    val androidKeyStoreRule = AndroidKeyStoreTestRule()
     private val application = ApplicationProvider.getApplicationContext<Application>()
     // Synthetic channel near the coordinate origin; no location provider or relay is used.
     private val geohash = "s00000"

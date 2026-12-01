@@ -2,6 +2,7 @@ package com.bitchat.android.nostr
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.bitchat.android.crypto.AndroidKeyStoreTestRule
 import com.bitchat.android.identity.SecureIdentityStateManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -9,11 +10,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class NostrIdentityWipeRobolectricTest {
+
+    @get:Rule
+    val androidKeyStoreRule = AndroidKeyStoreTestRule()
 
     private val app: Application = ApplicationProvider.getApplicationContext()
 
