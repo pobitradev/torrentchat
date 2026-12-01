@@ -258,7 +258,11 @@ fun ChatScreen(viewModel: ChatViewModel) {
             .fillMaxSize()
             .background(colorScheme.background) // Extend background to fill entire screen including status bar
     ) {
-        val headerHeight = ChatHeaderHeight
+        // BitSeedChat v3 headers: the main timeline carries the brand + profile
+        // header; a channel carries the shorter conversation header. The list
+        // padding below reserves whichever one is on screen.
+        val headerHeight =
+            if (currentChannel != null) ConversationHeaderHeight else MainHeaderHeight
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
         // Both bars are translucent and the conversation scrolls underneath them, so their
