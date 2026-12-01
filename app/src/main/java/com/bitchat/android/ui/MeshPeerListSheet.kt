@@ -24,7 +24,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +54,6 @@ import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.core.ui.component.sheet.BitchatBottomSheet
 import com.bitchat.android.core.ui.component.sheet.BitchatSheetCenterTopBar
 import com.bitchat.android.core.ui.component.sheet.LocalSheetDismiss
-import com.bitchat.android.core.ui.component.sheet.BitchatSheetTitle
 import com.bitchat.android.core.ui.component.sheet.BitchatSheetTopBar
 import com.bitchat.android.favorites.FavoriteRelationship
 import com.bitchat.android.favorites.FavoritesPersistenceService
@@ -145,6 +143,7 @@ fun MeshPeerListSheet(
     }
     val sheetScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val addPeerDescription = stringResource(R.string.bitseed_add_peer)
 
     // Bottom sheet state
     val sheetState = rememberModalBottomSheetState(
@@ -173,7 +172,7 @@ fun MeshPeerListSheet(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 72.dp, bottom = 32.dp)
+                    contentPadding = PaddingValues(top = 72.dp, bottom = 96.dp)
                 ) {
                     val peopleCount = when (selectedLocationChannel) {
                         is ChannelID.Location -> geohashPeopleCount
@@ -300,19 +299,17 @@ fun MeshPeerListSheet(
                                 text = stringResource(R.string.online_conversations)
                             )
                         }
-                        itemsIndexed(
+                        items(
                             items = onlineConversations,
-                            key = { _, conversation ->
+                            key = { conversation ->
                                 "conversation:${conversation.conversationID}"
                             }
-                        ) { index, conversation ->
+                        ) { conversation ->
                             ConversationSwipeItem(
                                 conversation = conversation,
                                 directPeerIdentityIDs = directPeerIdentityIDs,
                                 wifiAwareIdentityIDs = wifiAwareIdentityIDs,
                                 viewModel = viewModel,
-                                isFirst = index == 0,
-                                isLast = index == onlineConversations.lastIndex,
                                 onPrivateChatStart = { conversationID ->
                                     viewModel.showPrivateChatSheet(conversationID)
                                     onDismiss()
@@ -334,19 +331,17 @@ fun MeshPeerListSheet(
                                 text = stringResource(R.string.offline_conversations)
                             )
                         }
-                        itemsIndexed(
+                        items(
                             items = offlineConversations,
-                            key = { _, conversation ->
+                            key = { conversation ->
                                 "conversation:${conversation.conversationID}"
                             }
-                        ) { index, conversation ->
+                        ) { conversation ->
                             ConversationSwipeItem(
                                 conversation = conversation,
                                 directPeerIdentityIDs = directPeerIdentityIDs,
                                 wifiAwareIdentityIDs = wifiAwareIdentityIDs,
                                 viewModel = viewModel,
-                                isFirst = index == 0,
-                                isLast = index == offlineConversations.lastIndex,
                                 onPrivateChatStart = { conversationID ->
                                     viewModel.showPrivateChatSheet(conversationID)
                                     onDismiss()
@@ -373,20 +368,13 @@ fun MeshPeerListSheet(
                                         top = if (conversations.isNotEmpty()) 20.dp else 8.dp
                                     )
                                 )
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = AboutHorizontalPadding)
-                                        .padding(top = 10.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    shape = AboutCardShape
-                                ) {
-                                    Column {
-                                        joinedChannels.toList().forEachIndexed { index, channel ->
-                                            if (index > 0) SheetCardDivider()
-                                            val isSelected = channel == currentChannel
-                                            val unreadCount = unreadChannelMessages[channel] ?: 0
-                                            ChannelRow(
+                                // BitSeedChat v3: channels are free-standing cards
+                                // like conversations — no grouped surface behind them.
+                                Column(modifier = Modifier.padding(top = 6.dp)) {
+                                    joinedChannels.toList().forEach { channel ->
+                                        val isSelected = channel == currentChannel
+                                        val unreadCount = unreadChannelMessages[channel] ?: 0
+                                        ChannelRow(
                                                 channel = channel,
                                                 isSelected = isSelected,
                                                 unreadCount = unreadCount,
@@ -410,7 +398,6 @@ fun MeshPeerListSheet(
                                                 },
                                             )
                                         }
-                                    }
                                 }
                             }
                         }
@@ -461,10 +448,22 @@ fun MeshPeerListSheet(
                     }
                 }
 
-                // TopBar (animated)
+                // TopBar (animated) — BitSeedChat v3: the brand tile + wordmark
+                // replace the plain "Network" title, matching the main header.
                 BitchatSheetTopBar(
                     title = {
-                        BitchatSheetTitle(text = stringResource(id = R.string.your_network))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BrandLogoTile()
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(id = R.string.app_name),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     },
                     backgroundAlpha = topBarAlpha,
                     actions = {
@@ -491,6 +490,26 @@ fun MeshPeerListSheet(
                         .align(Alignment.BottomCenter)
                         .padding(16.dp)
                 )
+
+                // BitSeedChat v3 signature FAB: brand-green disc with the rings
+                // glyph. It opens the identity sheet — BitChat's add-a-peer flow,
+                // where a new contact is added by showing or scanning a QR code.
+                FloatingActionButton(
+                    onClick = onShowVerification,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 24.dp),
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White
+                ) {
+                    RingsGlyph(
+                        color = Color.White,
+                        modifier = Modifier
+                            .size(26.dp)
+                            .semantics { contentDescription = addPeerDescription }
+                    )
+                }
             }
         }
 
@@ -591,13 +610,19 @@ private fun ChannelRow(
 ) {
     val palette = LocalBitchatPalette.current
 
+    // BitSeedChat v3: channels get the same free-standing card treatment as
+    // conversations — own surface, own shadow, a gap from the next card.
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        color = colorScheme.surface,
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 2.dp
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // BitSeedChat v3: channels get the same card treatment as conversations.
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(colorScheme.surface)
             .clickable(onClick = onChannelClick)
             .padding(horizontal = SheetRowHorizontal, vertical = SheetRowVertical),
         verticalAlignment = Alignment.CenterVertically
@@ -639,6 +664,7 @@ private fun ChannelRow(
         )
 
         CloseButton(onClick = onLeaveChannel)
+    }
     }
 }
 
@@ -966,8 +992,6 @@ private fun ConversationSwipeItem(
     directPeerIdentityIDs: Set<String>,
     wifiAwareIdentityIDs: Set<String>,
     viewModel: ChatViewModel,
-    isFirst: Boolean,
-    isLast: Boolean,
     onPrivateChatStart: (String) -> Unit,
     onDeleteRequested: (ConversationSummary) -> Unit,
     onReadStateRequested: (ConversationSummary, Boolean) -> Unit,
@@ -1018,12 +1042,7 @@ private fun ConversationSwipeItem(
     val isVerified = fingerprint != null && fingerprint in verifiedFingerprints
     val dismissState = rememberSwipeToDismissBoxState()
     val swipeScope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(
-        topStart = if (isFirst) 14.dp else 0.dp,
-        topEnd = if (isFirst) 14.dp else 0.dp,
-        bottomStart = if (isLast) 14.dp else 0.dp,
-        bottomEnd = if (isLast) 14.dp else 0.dp
-    )
+    val shape = RoundedCornerShape(18.dp)
 
     // Act only once the swipe has settled at a dismissed anchor (finger lifted, fling done),
     // then spring the row back. Keying an effect on `currentValue` instead fires mid-drag as
@@ -1046,18 +1065,19 @@ private fun ConversationSwipeItem(
         swipeScope.launch { dismissState.reset() }
     }
 
+    // BitSeedChat v3: every conversation is its own free-standing card with a
+    // visible gap from its neighbours — not a row inside one grouped card.
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AboutHorizontalPadding)
-            .clip(shape),
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
         color = colorScheme.surface,
-        shape = shape
+        shape = shape,
+        shadowElevation = 2.dp
     ) {
-        Column {
-            if (!isFirst) SheetCardDivider()
-            SwipeToDismissBox(
-                state = dismissState,
+        SwipeToDismissBox(
+            modifier = Modifier.clip(shape),
+            state = dismissState,
                 enableDismissFromStartToEnd = true,
                 enableDismissFromEndToStart = true,
                 onDismiss = onSwipeDismissed,
@@ -1131,7 +1151,6 @@ private fun ConversationSwipeItem(
                     onDeleteRequested = { onDeleteRequested(conversation) }
                 )
             }
-        }
     }
 }
 
@@ -1234,10 +1253,8 @@ private fun ConversationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // BitSeedChat v3: conversations are free-standing cards, not full-bleed rows.
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(colorScheme.surface)
+            // The free-standing card shell (surface, shape, shadow) is drawn by
+            // ConversationSwipeItem; this row is only the card's content.
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(
                     conversation.displayName,
@@ -1851,7 +1868,7 @@ fun PrivateChatSheet(
                 Column(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    Spacer(modifier = Modifier.height(ChatHeaderHeight))
+                    Spacer(modifier = Modifier.height(ConversationHeaderHeight))
 
                     HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
@@ -1957,7 +1974,29 @@ fun PrivateChatSheet(
                                 stringResource(R.string.cd_nostr_reachable)
                             else -> null
                         },
-                        title = titleText
+                        title = titleText,
+                        // BitSeedChat v3 messenger header: avatar initial plus a
+                        // lane badge naming the transport that carries this chat.
+                        avatarText = (displayName ?: titleText)
+                            .trim()
+                            .trimStart('#', '@')
+                            .firstOrNull()
+                            ?.uppercase()
+                            ?: "#",
+                        avatarColor = colorScheme.primary,
+                        subtitle = when {
+                            isNostrPeer || isNostrReachableFavorite ->
+                                stringResource(R.string.bitseed_via_nostr)
+                            isWifiAware ->
+                                stringResource(R.string.bitseed_via_wifi_direct)
+                            else ->
+                                stringResource(R.string.bitseed_via_mesh)
+                        },
+                        subtitleIconRes = conversationTransportIcon(
+                            isReachedOverInternet = isNostrPeer || isNostrReachableFavorite,
+                            isWifiAware = isWifiAware,
+                            isDirect = isDirect
+                        )
                     ) {
                         ConversationHeaderAction(
                             onClick = { viewModel.toggleFavorite(peerID) },
