@@ -277,6 +277,20 @@ class ScreenRenderExportTest {
         if (viewModel != null) {
             showScreen(1, "02-chats-home", "Open room", results)
             showScreen(2, "03-profile", "Set your name", results)
+            // Round 13 — ChatScreen is the app shell, not an open chat: with
+            // a fresh view model currentChannel is null, so its showTimeline
+            // is false and it renders the Chats home list instead (run
+            // 46676005340 drew 04 as a pixel-identical repeat of 02, and the
+            // "Nobody nearby yet" marker could never appear). Entering a
+            // channel is the only test-reachable path into its timeline
+            // branch: switchToChannel sets currentChannel (synchronous
+            // state only; LocationChannelManager.select(Mesh) just sets
+            // flows and writes prefs), and the empty channel then shows the
+            // empty-timeline title plus the composer. "general" without '#':
+            // ChannelHeader prepends '#' itself, so "#general" would render
+            // "##general". Called after 02/03 so their renders stay
+            // byte-identical to run 46676005340.
+            viewModel.switchToChannel("general")
             showScreen(3, "04-app-shell", "Nobody nearby yet", results)
         } else {
             results += "02-chats-home.png SKIPPED (no view model)"
