@@ -9,10 +9,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * BitSeedChat v3 typeface: the system sans, app-wide.
+ * BitsMsg v3 typeface: the system sans, app-wide.
  *
  * Upstream BitChat set every surface in bundled Geist Mono, which is most of its
- * terminal character. The approved BitSeedChat design is a friendly messenger —
+ * terminal character. The approved BitsMsg design is a friendly messenger —
  * rounded sans, larger body text — so this single token now resolves to the
  * platform default sans and every call site follows. The token keeps its name
  * because hundreds of call sites reference it; the Geist fonts remain in the

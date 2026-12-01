@@ -36,7 +36,7 @@ import com.bitchat.android.ui.theme.MessageSenderTextStyle
 import java.text.SimpleDateFormat
 
 /**
- * BitSeedChat v3 media card shell for media messages (images, voice notes) in
+ * BitsMsg v3 media card shell for media messages (images, voice notes) in
  * `ChatUiMode.Bubbles`: one 16dp card — own messages on the pale brand-green container,
  * incoming on the card surface — the sender's name heads the first
  * bubble of a run, and the timestamp (plus delivery ticks for own private messages) rides
@@ -62,7 +62,7 @@ fun MediaBubbleShell(
     val haptic = LocalHapticFeedback.current
     val isSelf = message.isFromSelf(currentUserNickname, myPeerID)
 
-    // BitSeedChat v3 media card: one 16dp card for every media bubble — own messages in the
+    // BitsMsg v3 media card: one 16dp card for every media bubble — own messages in the
     // pale brand-green container, incoming on the card surface. No per-author colour wash.
     val bubbleShape = RoundedCornerShape(16.dp)
     val cardColor = if (isSelf) colorScheme.primaryContainer else colorScheme.surface

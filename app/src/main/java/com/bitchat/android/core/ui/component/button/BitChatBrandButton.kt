@@ -79,7 +79,7 @@ fun BitChatBrandButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        // BitSeedChat brand mark: two interlocked rings — two people linked directly,
+        // BitsMsg brand mark: two interlocked rings — two people linked directly,
         // nobody in between. Drawn, not an image, so it stays crisp at header size.
         RingsGlyph(
             color = tint,

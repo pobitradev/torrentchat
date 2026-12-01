@@ -1245,7 +1245,7 @@ fun AboutSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            // BitSeedChat: the debug console entry is intentionally not
+                            // BitsMsg: the debug console entry is intentionally not
                             // surfaced in the consumer settings UI. The debug sheet and
                             // DebugPreferenceManager remain in code (production paths
                             // read the preferences); onShowDebug is kept for internal

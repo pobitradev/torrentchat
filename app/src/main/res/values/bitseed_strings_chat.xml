@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  BitSeedChat v3 strings for the chat core (messages, composer, voice chrome,
+  BitsMsg v3 strings for the chat core (messages, composer, voice chrome,
   user action sheet). New chat-core copy lives here so the legacy BitChat-era
   strings.xml stays untouched by the v3 UI passes.
 -->

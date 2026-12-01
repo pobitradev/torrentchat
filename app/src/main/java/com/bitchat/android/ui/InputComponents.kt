@@ -468,7 +468,7 @@ fun MessageInput(
                 )
 
                 // Cashu tokens typed or pasted here stay plain text: the BitChat payment
-                // chip overlay is hidden in BitSeedChat (token handling itself is untouched).
+                // chip overlay is hidden in BitsMsg (token handling itself is untouched).
 
                 // Placeholder fades rather than blinking, which matters because it reappears
                 // every time a message is sent.
@@ -510,7 +510,7 @@ fun MessageInput(
                             .alpha(waveformAlpha),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // BitSeedChat v3 recording chrome: the interlocked-rings glyph as
+                        // BitsMsg v3 recording chrome: the interlocked-rings glyph as
                         // the recording indicator, a brand-green timestamp, and a brand-green
                         // waveform. Visual layer only — capture is untouched.
                         RingsGlyph(
@@ -777,7 +777,7 @@ private fun RecordingCancelButton(
 
 /**
  * Send affordance. Only rendered when there is something to send, so its mere presence is
- * the signal. BitSeedChat v3 renders it as a solid brand-green disc with a white paper
+ * the signal. BitsMsg v3 renders it as a solid brand-green disc with a white paper
  * plane in every conversation, matching the approved mockups; the former orange
  * per-context accent is retired, so [isAccented] no longer changes the rendering and is
  * kept only for call-site compatibility.
@@ -837,7 +837,7 @@ fun CommandSuggestionsBox(
     onSuggestionClick: (CommandSuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // BitSeedChat v3 hides the BitChat IRC-style command suggestion list from the
+    // BitsMsg v3 hides the BitChat IRC-style command suggestion list from the
     // consumer UI. Slash commands still work when typed in full — CommandProcessor
     // behaviour is untouched; this composable simply renders nothing. The signature
     // is kept so existing call sites compile unchanged.
@@ -922,7 +922,7 @@ fun MentionSuggestionsBox(
                     easing = FastOutSlowInEasing
                 )
             )
-            // BitSeedChat v3: a floating card — 20dp radius, card surface, soft shadow,
+            // BitsMsg v3: a floating card — 20dp radius, card surface, soft shadow,
             // no border — instead of the flat BitChat list.
             .shadow(8.dp, MentionSuggestionsShape)
             .clip(MentionSuggestionsShape)

@@ -442,7 +442,7 @@ class MainActivity : OrientationAwareActivity() {
         }
     }
     
-    // BitSeedChat v3 welcome step: shown once, on first launch, before permissions.
+    // BitsMsg v3 welcome step: shown once, on first launch, before permissions.
     private fun isWelcomeDone(): Boolean =
         getSharedPreferences("bitseed_onboarding", MODE_PRIVATE)
             .getBoolean("welcome_done", false)
@@ -462,7 +462,7 @@ class MainActivity : OrientationAwareActivity() {
             delay(200) // Small delay for smooth transition
 
             if (permissionManager.isFirstTimeLaunch() && !isWelcomeDone()) {
-                // BitSeedChat v3 front door: pick a name before anything else.
+                // BitsMsg v3 front door: pick a name before anything else.
                 mainViewModel.updateOnboardingState(OnboardingState.NICKNAME_SETUP)
             } else if (permissionManager.isFirstTimeLaunch()) {
                 mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)

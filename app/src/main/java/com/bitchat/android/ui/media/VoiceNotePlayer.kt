@@ -92,7 +92,7 @@ fun VoiceNotePlayer(
     ) {
         // Disable play/pause while showing send progress override (optional UX choice)
         val controlsEnabled = isPrepared && !isError && progressOverride == null
-        // BitSeedChat v3: brand-green play disc; playback logic untouched.
+        // BitsMsg v3: brand-green play disc; playback logic untouched.
         FilledIconButton(
             onClick = { if (controlsEnabled) isPlaying = !isPlaying },
             enabled = controlsEnabled,

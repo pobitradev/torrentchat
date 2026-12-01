@@ -37,7 +37,7 @@ import com.bitchat.android.R
 
 /**
  * Media picker that offers image and file options.
- * Clicking opens a BitSeedChat v3 card-row menu (Photo · File); the callbacks — and the
+ * Clicking opens a BitsMsg v3 card-row menu (Photo · File); the callbacks — and the
  * system pickers behind them — are unchanged.
  */
 @Composable

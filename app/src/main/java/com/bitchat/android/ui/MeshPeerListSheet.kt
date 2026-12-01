@@ -179,7 +179,7 @@ fun MeshPeerListSheet(
                         else -> visibleConnectedPeers.count { it != viewModel.myPeerID }
                     }
 
-                    // BitSeedChat v3 signature card: dotted seeder arc + live counts —
+                    // BitsMsg v3 signature card: dotted seeder arc + live counts —
                     // nearby mesh peers, and the chats this device can carry for.
                     item(key = "seeder_arc_card") {
                         SeederArcCard(
@@ -269,7 +269,7 @@ fun MeshPeerListSheet(
 
                         conversations.isEmpty() -> {
                             item(key = "private_conversations_empty") {
-                                // BitSeedChat v3 designed empty state; the action opens
+                                // BitsMsg v3 designed empty state; the action opens
                                 // the same share-my-code (QR) flow as the FAB.
                                 BitSeedEmptyState(
                                     title = stringResource(R.string.bitseed_empty_chats_title),
@@ -368,7 +368,7 @@ fun MeshPeerListSheet(
                                         top = if (conversations.isNotEmpty()) 20.dp else 8.dp
                                     )
                                 )
-                                // BitSeedChat v3: channels are free-standing cards
+                                // BitsMsg v3: channels are free-standing cards
                                 // like conversations — no grouped surface behind them.
                                 Column(modifier = Modifier.padding(top = 6.dp)) {
                                     joinedChannels.toList().forEach { channel ->
@@ -448,7 +448,7 @@ fun MeshPeerListSheet(
                     }
                 }
 
-                // TopBar (animated) — BitSeedChat v3: the brand tile + wordmark
+                // TopBar (animated) — BitsMsg v3: the brand tile + wordmark
                 // replace the plain "Network" title, matching the main header.
                 BitchatSheetTopBar(
                     title = {
@@ -491,7 +491,7 @@ fun MeshPeerListSheet(
                         .padding(16.dp)
                 )
 
-                // BitSeedChat v3 signature FAB: brand-green disc with the rings
+                // BitsMsg v3 signature FAB: brand-green disc with the rings
                 // glyph. It opens the identity sheet — BitChat's add-a-peer flow,
                 // where a new contact is added by showing or scanning a QR code.
                 FloatingActionButton(
@@ -609,7 +609,7 @@ private fun ChannelRow(
     onLeaveChannel: () -> Unit,
 ) {
 
-    // BitSeedChat v3: channels get the same free-standing card treatment as
+    // BitsMsg v3: channels get the same free-standing card treatment as
     // conversations — own surface, own shadow, a gap from the next card.
     Surface(
         modifier = Modifier
@@ -1063,7 +1063,7 @@ private fun ConversationSwipeItem(
         swipeScope.launch { dismissState.reset() }
     }
 
-    // BitSeedChat v3: every conversation is its own free-standing card with a
+    // BitsMsg v3: every conversation is its own free-standing card with a
     // visible gap from its neighbours — not a row inside one grouped card.
     Surface(
         modifier = modifier
@@ -1676,7 +1676,7 @@ private fun UnreadBadge(
         Box(
             modifier = Modifier
                 .background(
-                    // BitSeedChat v3: unread counts wear the brand green, not orange.
+                    // BitsMsg v3: unread counts wear the brand green, not orange.
                     color = colorScheme.primary,
                     shape = RoundedCornerShape(10.dp)
                 )
@@ -1868,7 +1868,7 @@ fun PrivateChatSheet(
 
                     HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
-                    // BitSeedChat v3 signature element: no-server privacy pill.
+                    // BitsMsg v3 signature element: no-server privacy pill.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1971,7 +1971,7 @@ fun PrivateChatSheet(
                             else -> null
                         },
                         title = titleText,
-                        // BitSeedChat v3 messenger header: avatar initial plus a
+                        // BitsMsg v3 messenger header: avatar initial plus a
                         // lane badge naming the transport that carries this chat.
                         avatarText = (displayName ?: titleText)
                             .trim()

@@ -258,7 +258,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
             .fillMaxSize()
             .background(colorScheme.background) // Extend background to fill entire screen including status bar
     ) {
-        // BitSeedChat v3 headers: the main timeline carries the brand + profile
+        // BitsMsg v3 headers: the main timeline carries the brand + profile
         // header; a channel carries the shorter conversation header. The list
         // padding below reserves whichever one is on screen.
         val headerHeight =
@@ -297,7 +297,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
             var notesStripHeight by remember { mutableStateOf(0.dp) }
             val showNotesStrip =
                 isMeshTimeline && nearbyNotesRevealed && nearbyNotes.isNotEmpty()
-            // BitSeedChat v3 signature: the no-server privacy pill floats under the
+            // BitsMsg v3 signature: the no-server privacy pill floats under the
             // header, so its height is reserved in the list padding like the notes strip.
             val privacyPillReserve = 36.dp
 
@@ -377,7 +377,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 )
             }
 
-            // BitSeedChat v3 signature element: no-server privacy pill under the header.
+            // BitsMsg v3 signature element: no-server privacy pill under the header.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -388,7 +388,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 NoServerPill()
             }
 
-            // BitSeedChat v3 empty state: a new user no longer stares at a bare
+            // BitsMsg v3 empty state: a new user no longer stares at a bare
             // dark timeline — rings glyph, one line, and the seeder arc promise.
             if (displayMessages.isEmpty()) {
                 Column(
@@ -581,7 +581,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
     )
 
     if (showPanicConfirmation) {
-        // BitSeedChat v3 destructive dialog: card shape, filled red action.
+        // BitsMsg v3 destructive dialog: card shape, filled red action.
         AlertDialog(
             onDismissRequest = { showPanicConfirmation = false },
             title = { Text(stringResource(com.bitchat.android.R.string.bitseed_panic_title)) },
@@ -719,7 +719,7 @@ fun ChatInputSection(
         // Hairline marking where chrome begins. Faint on purpose — it is a hint, not a border.
         HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
-        // BitSeedChat: slash-command suggestions are not rendered (no terminal-style
+        // BitsMsg: slash-command suggestions are not rendered (no terminal-style
         // command UI in the consumer design). CommandProcessor still parses commands
         // typed manually; the suggestion box composable is kept but never shown.
 

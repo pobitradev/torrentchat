@@ -183,7 +183,7 @@ internal fun AboutHero(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // BitSeedChat v3 identity: the brand splash (logo tile + wordmark + promise),
+        // BitsMsg v3 identity: the brand splash (logo tile + wordmark + promise),
         // replacing the upstream BitChat glyph and green display wordmark.
         BitSeedSplashHeader()
 

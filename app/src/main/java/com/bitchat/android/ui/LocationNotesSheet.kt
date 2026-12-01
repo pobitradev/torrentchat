@@ -38,7 +38,7 @@ import java.util.*
 import java.util.Calendar
 
 /**
- * Location Notes Sheet - BitSeedChat v3 cards list for notes left at this place.
+ * Location Notes Sheet - BitsMsg v3 cards list for notes left at this place.
  * Notes data flow is unchanged; only the presentation is v3.
  */
 @OptIn(ExperimentalMaterial3Api::class)

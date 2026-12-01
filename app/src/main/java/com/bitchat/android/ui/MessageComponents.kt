@@ -240,7 +240,7 @@ fun MessagesList(
     val resolvedMentionPeerIdentities = mentionPeerIdentities
         ?: rememberMentionPeerIdentities(messages, conversationKey = conversationKey)
 
-    // BitSeedChat v3 always renders the transcript as bubbles. The BitChat Matrix/terminal
+    // BitsMsg v3 always renders the transcript as bubbles. The BitChat Matrix/terminal
     // mode is gone, so there is no mode preference left to collect here.
     val bubbles = true
     // Spam let through by the debug bypass; empty unless that debug setting is on.
@@ -710,7 +710,7 @@ private fun SpamVerdict.debugLabel(): String = when (this) {
         return
     }
 
-    // Cashu tokens render as ordinary text messages in BitSeedChat: the BitChat payment
+    // Cashu tokens render as ordinary text messages in BitsMsg: the BitChat payment
     // chip UI is hidden. Token parsing/redemption logic (CashuTokenDecoder, commands)
     // is untouched — only this presentation branch is gone.
 
@@ -834,7 +834,7 @@ internal fun TextMessageLayout(
         )
     }
 
-    // BitSeedChat v3: the transcript always renders bubbles. The BitChat Matrix/terminal
+    // BitsMsg v3: the transcript always renders bubbles. The BitChat Matrix/terminal
     // layout that used to branch on `bubbles` here is removed; the parameter is kept for
     // call-site compatibility and is always true from MessagesList.
     BubbleTextMessageLayout(
@@ -855,7 +855,7 @@ internal fun TextMessageLayout(
  * messages on the right and everyone else on the left, with the corner on the speaker's side
  * tightened into a subtle tail.
  *
- * BitSeedChat v3 shells: exactly two fills — own bubbles use the theme's primaryContainer
+ * BitsMsg v3 shells: exactly two fills — own bubbles use the theme's primaryContainer
  * (pale brand green), incoming bubbles use the plain card surface. There is no per-author
  * colour wash and no border; the author's stable peer colour survives only in the `@name`
  * label inside the bubble, shown only in channel/group context. Body text keeps the

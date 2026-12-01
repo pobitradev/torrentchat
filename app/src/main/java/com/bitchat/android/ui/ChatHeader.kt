@@ -65,7 +65,7 @@ val ChatHeaderHeight = 52.dp
 /**
  * Height of a conversation header (private chat, channel): tall enough for the
  * avatar circle plus the name-over-lane-badge two-line title from the approved
- * BitSeedChat design.
+ * BitsMsg design.
  */
 val ConversationHeaderHeight = 68.dp
 
@@ -417,7 +417,7 @@ internal fun conversationTransportIcon(
  * The shared chrome for a conversation header — private chats and channels alike.
  *
  * Deliberately built from the same tokens as [MainHeader] rather than from `TopAppBar`: the same
- * 12/8.dp edge insets and the same [HeaderTextSize]. In its BitSeedChat v3 form it is taller than
+ * 12/8.dp edge insets and the same [HeaderTextSize]. In its BitsMsg v3 form it is taller than
  * the brand row ([ConversationHeaderHeight]) and leads with an avatar circle, the conversation
  * name in bold, and a lane badge underneath naming the transport — the messenger layout from the
  * approved design. Callers that pass no avatar keep the older glyph-led single-line form.
@@ -454,7 +454,7 @@ fun ConversationHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (avatarText != null) {
-                // BitSeedChat v3: an avatar circle with the peer's initial, like every
+                // BitsMsg v3: an avatar circle with the peer's initial, like every
                 // messenger the user already knows — not a bare transport glyph.
                 val resolvedAvatarColor =
                     if (avatarColor == Color.Unspecified) colorScheme.primary else avatarColor
@@ -795,7 +795,7 @@ private fun MainHeader(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         // Brand row: logo tile + wordmark on the left, the functional cluster on the
-        // right — the approved BitSeedChat chats-screen header. The nickname no
+        // right — the approved BitsMsg chats-screen header. The nickname no
         // longer competes for this row; it lives in the profile row underneath.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val crowdingMode = headerCrowdingMode(maxWidth)

@@ -120,7 +120,7 @@ fun VerificationSheet(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
 
-            // Segmented tabs — BitSeedChat v3 brand pill style (primary fill when selected)
+            // Segmented tabs — BitsMsg v3 brand pill style (primary fill when selected)
             Surface(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(percent = 50),
@@ -264,7 +264,7 @@ private fun MyQrTabContent(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        // BitSeedChat v3 card: QR on white, then our @handle (and the npub it wraps).
+        // BitsMsg v3 card: QR on white, then our @handle (and the npub it wraps).
         // Presentation only — qrString / payload generation is untouched.
         Surface(
             shape = RoundedCornerShape(20.dp),

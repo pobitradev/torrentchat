@@ -61,7 +61,7 @@ fun FileMessageItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // File-type glyph in a tinted disc (BitSeedChat v3 media card)
+            // File-type glyph in a tinted disc (BitsMsg v3 media card)
             Box(
                 modifier = Modifier
                     .size(44.dp)

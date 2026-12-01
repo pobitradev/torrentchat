@@ -29,7 +29,7 @@ import com.bitchat.android.R
 import com.bitchat.android.ui.BitSeedSplashHeader
 
 /**
- * BitSeedChat v3 welcome step: the front door BitChat never had. First-run users
+ * BitsMsg v3 welcome step: the front door BitChat never had. First-run users
  * used to land directly in the public timeline as "@anon####"; now they pick the
  * name people will see, in our design, before permissions are explained.
  *

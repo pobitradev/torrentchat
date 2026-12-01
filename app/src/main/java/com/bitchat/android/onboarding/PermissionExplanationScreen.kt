@@ -56,7 +56,7 @@ fun PermissionExplanationScreen(
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // BitSeedChat v3 welcome: brand splash, then the three promises as cards.
+            // BitsMsg v3 welcome: brand splash, then the three promises as cards.
             BitSeedSplashHeader(modifier = Modifier.fillMaxWidth())
 
             Text(

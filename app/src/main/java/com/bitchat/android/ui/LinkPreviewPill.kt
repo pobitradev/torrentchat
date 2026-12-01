@@ -27,7 +27,7 @@ import java.net.URL
 /**
  * LinkPreviewPill - A compact link preview component.
  *
- * BitSeedChat v3 treatment: a quiet card inset — surfaceVariant background, 12dp
+ * BitsMsg v3 treatment: a quiet card inset — surfaceVariant background, 12dp
  * radius, no border and no accent-coloured text. Shows a clickable row with link
  * icon, title, and host; no preview image fetching; opens the link in an external
  * browser when clicked.

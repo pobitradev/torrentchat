@@ -34,7 +34,7 @@ data class BitchatPalette(
 
     // MARK: - Extra semantics
     /**
-     * Fill for the user's own message bubbles (BitSeedChat v3): a soft green tint in light
+     * Fill for the user's own message bubbles (BitsMsg v3): a soft green tint in light
      * mode and a deep green in night mode, replacing the per-author colour wash for self.
      */
     val ownBubble: Color,

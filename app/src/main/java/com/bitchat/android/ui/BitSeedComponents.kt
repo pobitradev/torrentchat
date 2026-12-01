@@ -35,7 +35,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * BitSeedChat v3 signature components.
+ * BitsMsg v3 signature components.
  *
  * These are the ownable visual marks of the approved design: the dotted seeder arc,
  * the "no server" privacy pill, and the interlocked-rings glyph (two people linked

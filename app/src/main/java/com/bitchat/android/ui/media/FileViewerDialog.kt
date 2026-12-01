@@ -65,7 +65,7 @@ fun FileViewerDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // File-type glyph in a tinted disc (BitSeedChat v3)
+                // File-type glyph in a tinted disc (BitsMsg v3)
                 Box(
                     modifier = Modifier
                         .size(52.dp)

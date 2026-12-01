@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BitSeedChat v3 UI strings (full-UI replacement pass). New copy lives here so the
+<!-- BitsMsg v3 UI strings (full-UI replacement pass). New copy lives here so the
      upstream strings.xml stays untouched except for brand renames. -->
 <resources>
     <!-- Welcome / first run -->
-    <string name="bitseed_welcome_title">Welcome to BitSeedChat</string>
+    <string name="bitseed_welcome_title">Welcome to BitsMsg</string>
     <string name="bitseed_promise_no_server_title">No server</string>
     <string name="bitseed_promise_no_server_body">Messages travel from phone to phone. No company server ever holds them.</string>
     <string name="bitseed_promise_no_number_title">No phone number</string>

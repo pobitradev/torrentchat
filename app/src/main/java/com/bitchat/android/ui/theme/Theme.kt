@@ -30,7 +30,7 @@ internal val DarkBitchatColorScheme = darkColorScheme(
     onSecondaryContainer = Color(0xFFC2E0FF),
     tertiary = DarkBitchatPalette.accentOrange,
     onTertiary = Color.Black,
-    // BitSeedChat v3 night surfaces: neutral charcoal, no green tint. Background is the
+    // BitsMsg v3 night surfaces: neutral charcoal, no green tint. Background is the
     // approved #14161A; cards sit one step lighter so rows read as cards.
     background = Color(0xFF14161A),
     onBackground = Color(0xFFF5F5F5),
@@ -55,7 +55,7 @@ internal val LightBitchatColorScheme = lightColorScheme(
     onSecondaryContainer = Color(0xFF002C5C),
     tertiary = LightBitchatPalette.accentOrange,
     onTertiary = Color.Black,
-    // BitSeedChat v3 light surfaces: soft neutral grey behind pure-white cards.
+    // BitsMsg v3 light surfaces: soft neutral grey behind pure-white cards.
     background = Color(0xFFF4F5F4),
     onBackground = Color(0xFF14181A),
     surface = Color(0xFFFFFFFF),

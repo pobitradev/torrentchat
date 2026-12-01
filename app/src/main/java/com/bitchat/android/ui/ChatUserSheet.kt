@@ -25,7 +25,7 @@ import com.bitchat.android.model.BitchatMessage
 /**
  * User Action Sheet for selecting actions on a specific user.
  *
- * BitSeedChat v3 sheet: avatar initial + name + status line at the top, then card rows
+ * BitsMsg v3 sheet: avatar initial + name + status line at the top, then card rows
  * for the real actions (message, block, copy). The BitChat slap/hug rows are removed
  * from the visible UI; their command handlers in the view model are untouched.
  */
@@ -195,7 +195,7 @@ private fun UserActionRow(
     titleColor: Color,
     onClick: () -> Unit
 ) {
-    // BitSeedChat v3 card row: free-standing surfaceVariant card, 16dp radius.
+    // BitsMsg v3 card row: free-standing surfaceVariant card, 16dp radius.
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceVariant,

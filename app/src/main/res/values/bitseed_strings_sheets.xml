@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- BitSeedChat v3 copy for the media + identity sheets pass (audit #19-#22, #29, #30).
+<!-- BitsMsg v3 copy for the media + identity sheets pass (audit #19-#22, #29, #30).
      New strings live here so values/strings.xml stays untouched by this pass. -->
 <resources>
     <!-- Media picker sheet (#20) -->
@@ -18,7 +18,7 @@
     <!-- Identity QR sheet (#29) -->
     <string name="bitseed_my_code">My code</string>
     <string name="bitseed_scan_code">Scan</string>
-    <string name="bitseed_identity_title">Your BitSeedChat code</string>
+    <string name="bitseed_identity_title">Your BitsMsg code</string>
     <string name="bitseed_identity_hint">Show this code to a friend so they can check it is really you.</string>
 
     <!-- Safety number sheet (#30) -->
