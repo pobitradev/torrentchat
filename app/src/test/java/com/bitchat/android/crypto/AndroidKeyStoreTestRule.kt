@@ -232,6 +232,13 @@ private class AndroidKeyStoreAesKeyGeneratorSpi : KeyGeneratorSpi() {
     private var alias: String? = null
     private var keySize: Int = 256
 
+    override fun engineInit(random: SecureRandom?) {
+        // No-arg init (KeyGeneratorSpi's fourth abstract method): keep the
+        // default 256-bit size. The keystore alias only comes via
+        // KeyGenParameterSpec, which MasterKey always supplies.
+        keySize = 256
+    }
+
     override fun engineInit(spec: AlgorithmParameterSpec?, random: SecureRandom?) {
         val keyGenSpec = spec as? KeyGenParameterSpec
             ?: throw InvalidAlgorithmParameterException(
