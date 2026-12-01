@@ -350,14 +350,14 @@ class ChatUIUtilsTest {
     // MARK: - System / action messages
 
     @Test
-    fun `system message uses a double-slash prefix and no brackets`() {
+    fun `system message has no terminal prefix and no brackets`() {
         val text = formatSystemMessage(
             message = message("Tor started. Routing all chats via Tor", sender = "system"),
             contentColor = colorScheme.onSurface,
             timeFormatter = timeFormatter,
         ).text
 
-        assertEquals("// Tor started. Routing all chats via Tor  00:00", text)
+        assertEquals("Tor started. Routing all chats via Tor  00:00", text)
     }
 
     @Test
@@ -382,7 +382,7 @@ class ChatUIUtilsTest {
         )
 
         val action = annotated.spanStyles.first {
-            annotated.text.substring(it.start, it.end) == "// tor restarting"
+            annotated.text.substring(it.start, it.end) == "tor restarting"
         }.item
         val time = annotated.spanStyles.first {
             annotated.text.substring(it.start, it.end) == "  00:00"
