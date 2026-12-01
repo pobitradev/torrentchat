@@ -80,7 +80,6 @@ import com.bitchat.android.nostr.NostrProofOfWork
 import com.bitchat.android.nostr.PoWPreferenceManager
 import com.bitchat.android.spam.SpamFilterPreferences
 import com.bitchat.android.ui.theme.BitchatMotion
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.util.ShareableApkVariant
 import com.bitchat.android.util.UniversalApkManager
 
@@ -210,23 +209,22 @@ private fun SettingsToggleRow(
     statusIndicator: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     val interactionSource = remember { MutableInteractionSource() }
 
     // Colours cross-fade so a row becoming available (Tor finishing bootstrap) eases in rather
     // than popping.
     val iconTint by animateColorAsState(
-        targetValue = if (enabled) colorScheme.primary else palette.textTertiary,
+        targetValue = if (enabled) colorScheme.primary else colorScheme.onSurfaceVariant,
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "settingsRowIcon"
     )
     val titleColor by animateColorAsState(
-        targetValue = if (enabled) colorScheme.onSurface else palette.textTertiary,
+        targetValue = if (enabled) colorScheme.onSurface else colorScheme.onSurfaceVariant,
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "settingsRowTitle"
     )
     val subtitleColor by animateColorAsState(
-        targetValue = if (enabled) colorScheme.onSurfaceVariant else palette.textTertiary,
+        targetValue = if (enabled) colorScheme.onSurfaceVariant else colorScheme.onSurfaceVariant,
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "settingsRowSubtitle"
     )
@@ -332,7 +330,6 @@ fun AboutSheet(
     )
 
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     var selectedTab by remember { mutableStateOf(AboutTab.Info) }
     val supportedLanguages = remember(context) {
         LanguagePreferenceManager.supportedLanguages(context)
@@ -386,9 +383,8 @@ fun AboutSheet(
                     // Appearance Section
                     item(key = "appearance") {
                         Column {
-                            AboutSectionLabel(text = stringResource(R.string.about_section_theme))
+                            AboutSectionLabel(text = stringResource(R.string.bitseed_settings_appearance))
                             val themePref by com.bitchat.android.ui.theme.ThemePreferenceManager.themeFlow.collectAsState()
-                            val chatUiMode by com.bitchat.android.ui.theme.ChatUiModeManager.modeFlow.collectAsState()
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -422,23 +418,6 @@ fun AboutSheet(
                                             label = stringResource(R.string.about_dark),
                                             selected = themePref.isDark,
                                             onClick = { com.bitchat.android.ui.theme.ThemePreferenceManager.set(context, com.bitchat.android.ui.theme.ThemePreference.Dark) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        ThemeChip(
-                                            label = stringResource(R.string.chat_ui_bubbles),
-                                            selected = chatUiMode.isBubbles,
-                                            onClick = { com.bitchat.android.ui.theme.ChatUiModeManager.set(context, com.bitchat.android.ui.theme.ChatUiMode.Bubbles) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        ThemeChip(
-                                            label = stringResource(R.string.chat_ui_matrix),
-                                            selected = chatUiMode.isMatrix,
-                                            onClick = { com.bitchat.android.ui.theme.ChatUiModeManager.set(context, com.bitchat.android.ui.theme.ChatUiMode.Matrix) },
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -521,7 +500,7 @@ fun AboutSheet(
                         val torAvailable = remember { torProvider.isTorAvailable() }
 
                         Column {
-                            AboutSectionLabel(text = stringResource(R.string.about_section_settings))
+                            AboutSectionLabel(text = stringResource(R.string.bitseed_settings))
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -617,7 +596,7 @@ fun AboutSheet(
                                             {
                                                 val statusColor = when {
                                                     torStatus.running && torStatus.bootstrapPercent >= 100 -> colorScheme.primary
-                                                    torStatus.running -> palette.accentOrange
+                                                    torStatus.running -> colorScheme.tertiary
                                                     else -> colorScheme.error
                                                 }
                                                 Surface(
@@ -933,7 +912,8 @@ fun AboutSheet(
                                                     Text(stringResource(R.string.cancel))
                                                 }
                                             },
-                                            containerColor = colorScheme.surface
+                                            containerColor = colorScheme.surface,
+                                            shape = RoundedCornerShape(20.dp)
                                         )
                                     }
 
@@ -975,7 +955,8 @@ fun AboutSheet(
                                                     Text(stringResource(R.string.cancel))
                                                 }
                                             },
-                                            containerColor = colorScheme.surface
+                                            containerColor = colorScheme.surface,
+                                            shape = RoundedCornerShape(20.dp)
                                         )
                                     }
 
@@ -1107,7 +1088,7 @@ fun AboutSheet(
                                     text = stringResource(R.string.tor_not_available_in_this_build),
                                     fontSize = 12.sp,
                                     fontFamily = BitchatFontFamily,
-                                    color = palette.textTertiary,
+                                    color = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(
                                         start = AboutHorizontalPadding + 16.dp,
                                         top = 8.dp
@@ -1185,7 +1166,7 @@ fun AboutSheet(
                                             },
                                             fontSize = 12.sp,
                                             fontFamily = BitchatFontFamily,
-                                            color = palette.textTertiary
+                                            color = colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -1218,7 +1199,7 @@ fun AboutSheet(
                                         ) {
                                             val statusColor = when {
                                                 torStatus.running && torStatus.bootstrapPercent >= 100 -> colorScheme.primary
-                                                torStatus.running -> palette.accentOrange
+                                                torStatus.running -> colorScheme.tertiary
                                                 else -> colorScheme.error
                                             }
                                             Surface(color = statusColor, shape = CircleShape, modifier = Modifier.size(10.dp)) {}
@@ -1239,7 +1220,7 @@ fun AboutSheet(
                                                 text = torStatus.lastLogLine.take(120),
                                                 fontSize = 11.sp,
                                                 fontFamily = BitchatFontFamily,
-                                                color = palette.textTertiary,
+                                                color = colorScheme.onSurfaceVariant,
                                                 maxLines = 2
                                             )
                                         }
@@ -1264,21 +1245,16 @@ fun AboutSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (selectedTab == AboutTab.Settings && onShowDebug != null) {
-                                TextButton(onClick = onShowDebug) {
-                                    Text(
-                                        text = stringResource(R.string.about_debug_settings),
-                                        fontSize = 13.sp,
-                                        fontFamily = BitchatFontFamily,
-                                        color = colorScheme.primary
-                                    )
-                                }
-                            }
+                            // BitSeedChat: the debug console entry is intentionally not
+                            // surfaced in the consumer settings UI. The debug sheet and
+                            // DebugPreferenceManager remain in code (production paths
+                            // read the preferences); onShowDebug is kept for internal
+                            // builds that wire it elsewhere.
                             Text(
                                 text = stringResource(R.string.about_footer),
                                 fontSize = 11.sp,
                                 fontFamily = BitchatFontFamily,
-                                color = palette.textTertiary
+                                color = colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(20.dp))
                         }
@@ -1373,7 +1349,8 @@ fun PasswordPromptDialog(
                 }
             },
             containerColor = colorScheme.surface,
-            tonalElevation = 8.dp
+            tonalElevation = 8.dp,
+            shape = RoundedCornerShape(20.dp)
         )
     }
 }
@@ -1461,7 +1438,8 @@ private fun ApkShareExplanationDialog(
                 }
             },
             containerColor = colorScheme.surface,
-            tonalElevation = 8.dp
+            tonalElevation = 8.dp,
+            shape = RoundedCornerShape(20.dp)
         )
     }
 }

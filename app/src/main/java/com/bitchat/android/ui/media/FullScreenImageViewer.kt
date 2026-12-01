@@ -27,13 +27,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
-import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 import java.io.File
 
@@ -101,8 +99,7 @@ fun FullScreenImageViewer(imagePaths: List<String>, initialIndex: Int = 0, onClo
                         Text(
                             text = stringResource(R.string.image_counter, (pagerState.currentPage ?: 0) + 1, imagePaths.size),
                             color = Color.White,
-                            fontSize = 14.sp,
-                            fontFamily = BitchatFontFamily
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
@@ -132,6 +129,25 @@ fun FullScreenImageViewer(imagePaths: List<String>, initialIndex: Int = 0, onClo
                         contentAlignment = Alignment.Center
                     ) {
                         androidx.compose.material3.Icon(Icons.Filled.Close, stringResource(R.string.cd_close), tint = Color.White)
+                    }
+                }
+
+                // Caption: current image's file name, system sans on a quiet scrim pill.
+                // (This layer receives only file paths — no timestamp is available here.)
+                val captionName = File(imagePaths[pagerState.currentPage]).name
+                if (captionName.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                            .background(Color(0x66000000), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = captionName,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }

@@ -37,10 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -62,13 +59,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.core.ui.component.sheet.LocalSheetDismiss
@@ -125,40 +120,29 @@ fun VerificationSheet(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
 
-            // Tabs
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = Color.Transparent,
-                contentColor = accent,
-                indicator = { tabPositions ->
-                    TabRowDefaults.Indicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = accent
+            // Segmented tabs — BitSeedChat v3 brand pill style (primary fill when selected)
+            Surface(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(percent = 50),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    VerificationSegment(
+                        label = stringResource(R.string.bitseed_my_code),
+                        selected = selectedTab == 0,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedTab = 0 }
+                    )
+                    VerificationSegment(
+                        label = stringResource(R.string.bitseed_scan_code),
+                        selected = selectedTab == 1,
+                        modifier = Modifier.weight(1f),
+                        onClick = { selectedTab = 1 }
                     )
                 }
-            ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = {
-                        Text(
-                            text = "My QR",
-                            fontFamily = BitchatFontFamily,
-                            fontSize = 14.sp
-                        )
-                    }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = {
-                        Text(
-                            text = "Scan",
-                            fontFamily = BitchatFontFamily,
-                            fontSize = 14.sp
-                        )
-                    }
-                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -173,6 +157,7 @@ fun VerificationSheet(
                     0 -> MyQrTabContent(
                         qrString = qrString,
                         nickname = nickname,
+                        npub = npub,
                         accent = accent
                     )
                     1 -> ScanTabContent(
@@ -207,13 +192,36 @@ fun VerificationSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.verify_remove),
-                            fontFamily = BitchatFontFamily,
-                            fontSize = 12.sp
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VerificationSegment(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(percent = 50),
+        color = if (selected) colorScheme.primary else Color.Transparent,
+        onClick = onClick
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
     }
 }
 
@@ -229,10 +237,9 @@ private fun VerificationHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.verify_title).uppercase(),
-            fontSize = 14.sp,
-            fontFamily = BitchatFontFamily,
-            color = accent
+            text = stringResource(R.string.bitseed_identity_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
         )
         val dismiss = LocalSheetDismiss.current
         CloseButton(onClick = { dismiss?.invoke() ?: onClose() })
@@ -243,8 +250,10 @@ private fun VerificationHeader(
 private fun MyQrTabContent(
     qrString: String,
     nickname: String,
+    npub: String?,
     accent: Color
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -253,62 +262,82 @@ private fun MyQrTabContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = stringResource(R.string.verify_my_qr_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = BitchatFontFamily,
-            color = accent
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        if (qrString.isNotBlank()) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
-                    .padding(20.dp) // Quiet zone
-            ) {
-                QRCodeImage(data = qrString, size = 260.dp)
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(260.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
+        // BitSeedChat v3 card: QR on white, then our @handle (and the npub it wraps).
+        // Presentation only — qrString / payload generation is untouched.
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = colorScheme.surface,
+            shadowElevation = 2.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.verify_qr_unavailable),
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 12.sp,
-                    color = Color.Black.copy(alpha = 0.6f)
+                    text = stringResource(R.string.verify_my_qr_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorScheme.onSurface,
+                    textAlign = TextAlign.Center
                 )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                if (qrString.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White)
+                            .padding(20.dp) // Quiet zone
+                    ) {
+                        QRCodeImage(data = qrString, size = 260.dp)
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(260.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.verify_qr_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Black.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Our @handle
+                Text(
+                    text = "@$nickname",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+
+                if (!npub.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = npub,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // User Nickname
-        Text(
-            text = nickname,
-            style = MaterialTheme.typography.headlineSmall,
-            fontFamily = BitchatFontFamily,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
         // Helper text
         Text(
-            text = stringResource(R.string.app_name).lowercase(),
+            text = stringResource(R.string.bitseed_identity_hint),
             style = MaterialTheme.typography.bodyMedium,
-            fontFamily = BitchatFontFamily,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            color = colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }
@@ -355,8 +384,7 @@ private fun ScanTabContent(
                 Text(
                     text = stringResource(R.string.verify_scan_prompt_friend),
                     color = Color.White,
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 32.dp)
@@ -386,7 +414,7 @@ private fun ScanTabContent(
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
                     text = stringResource(R.string.verify_camera_permission),
-                    fontFamily = BitchatFontFamily,
+                    style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -397,7 +425,7 @@ private fun ScanTabContent(
                 ) {
                     Text(
                         text = stringResource(R.string.verify_request_camera),
-                        fontFamily = BitchatFontFamily
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }

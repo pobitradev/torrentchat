@@ -43,9 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
-import com.bitchat.android.core.ui.icon.BitChatIcon
+import com.bitchat.android.ui.BitSeedSplashHeader
 import com.bitchat.android.ui.theme.BitchatMotion
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 
 /**
  * Building blocks for the redesigned About sheet.
@@ -97,14 +96,14 @@ internal fun AboutSectionLabel(
     text: String,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
+    val colorScheme = MaterialTheme.colorScheme
     Text(
         text = text.uppercase(),
         fontFamily = BitchatFontFamily,
         fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
         letterSpacing = 0.8.sp,
-        color = palette.textTertiary,
+        color = colorScheme.onSurfaceVariant,
         modifier = modifier.padding(start = AboutHorizontalPadding, top = 24.dp, bottom = 8.dp)
     )
 }
@@ -177,7 +176,6 @@ internal fun AboutHero(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
 
     Column(
         modifier = modifier
@@ -185,34 +183,9 @@ internal fun AboutHero(
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = BitChatIcon,
-            contentDescription = null,
-            tint = colorScheme.primary,
-            modifier = Modifier.size(64.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.app_name),
-            fontFamily = BitchatFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 40.sp,
-            // Monospace at display size leaves too much air between glyphs; pull it in slightly
-            // so the wordmark reads as a single unit.
-            letterSpacing = (-0.5).sp,
-            color = colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = stringResource(R.string.about_tagline),
-            fontFamily = BitchatFontFamily,
-            fontSize = 16.sp,
-            color = colorScheme.onSurfaceVariant
-        )
+        // BitSeedChat v3 identity: the brand splash (logo tile + wordmark + promise),
+        // replacing the upstream BitChat glyph and green display wordmark.
+        BitSeedSplashHeader()
 
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -220,7 +193,7 @@ internal fun AboutHero(
             text = stringResource(R.string.version_prefix, versionName),
             fontFamily = BitchatFontFamily,
             fontSize = 12.sp,
-            color = palette.textTertiary
+            color = colorScheme.onSurfaceVariant
         )
     }
 }
@@ -523,14 +496,14 @@ internal fun SheetSectionLabel(
     text: String,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
+    val colorScheme = MaterialTheme.colorScheme
     Text(
         text = text.uppercase(),
         fontFamily = BitchatFontFamily,
         fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
         letterSpacing = 0.8.sp,
-        color = palette.textTertiary,
+        color = colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
             .padding(

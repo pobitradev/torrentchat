@@ -51,7 +51,7 @@ fun AudioMessageItem(
     val (overrideProgress, overrideColor) = when (val st = message.deliveryStatus) {
         is com.bitchat.android.model.DeliveryStatus.PartiallyDelivered -> {
             if (st.total > 0 && st.reached < st.total) {
-                (st.reached.toFloat() / st.total.toFloat()) to Color(0xFF1E88E5) // blue while sending
+                (st.reached.toFloat() / st.total.toFloat()) to colorScheme.primary // brand green while sending
             } else null to null
         }
         else -> null to null
@@ -73,7 +73,7 @@ fun AudioMessageItem(
                 if (isLive) {
                     androidx.compose.material3.Text(
                         text = "LIVE",
-                        color = Color(0xFFFFB300),
+                        color = colorScheme.tertiary,
                         style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(end = 8.dp)
                     )
@@ -90,7 +90,7 @@ fun AudioMessageItem(
                     Box(
                         modifier = Modifier
                             .size(26.dp)
-                            .background(Color.Gray.copy(alpha = 0.6f), CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                             .clickable { onCancelTransfer?.invoke(message) },
                         contentAlignment = Alignment.Center
                     ) {
@@ -138,7 +138,7 @@ fun AudioMessageItem(
             if (isLive) {
                 androidx.compose.material3.Text(
                     text = "LIVE",
-                    color = Color(0xFFFFB300),
+                    color = colorScheme.tertiary,
                     style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(end = 8.dp)
                 )
@@ -154,7 +154,7 @@ fun AudioMessageItem(
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .background(Color.Gray.copy(alpha = 0.6f), CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                         .clickable { onCancelTransfer?.invoke(message) },
                     contentAlignment = Alignment.Center
                 ) {

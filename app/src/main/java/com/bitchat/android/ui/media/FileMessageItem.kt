@@ -2,6 +2,7 @@ package com.bitchat.android.ui.media
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,9 +51,9 @@ fun FileMessageItem(
         modifier = modifier
             .fillMaxWidth(0.8f)
             .clickable { showDialog = true },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Row(
@@ -60,13 +61,20 @@ fun FileMessageItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // File icon
-            Icon(
-                imageVector = Icons.Filled.Description,
-                contentDescription = stringResource(com.bitchat.android.R.string.cd_file),
-                tint = getFileIconColor(packet.fileName),
-                modifier = Modifier.size(32.dp)
-            )
+            // File-type glyph in a tinted disc (BitSeedChat v3 media card)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Description,
+                    contentDescription = stringResource(com.bitchat.android.R.string.cd_file),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -118,40 +126,21 @@ fun FileMessageItem(
  */
 @Composable
 private fun FileTypeBadge(mimeType: String) {
-    val (text, color) = when {
-        mimeType.startsWith("application/pdf") -> "PDF" to Color(0xFFDC2626)
-        mimeType.startsWith("text/") -> "TXT" to Color(0xFF059669)
-        mimeType.startsWith("image/") -> "IMG" to Color(0xFF7C3AED)
-        mimeType.startsWith("audio/") -> "AUD" to Color(0xFFEA580C)
-        mimeType.startsWith("video/") -> "VID" to Color(0xFF2563EB)
-        mimeType.contains("document") -> "DOC" to Color(0xFF1D4ED8)
-        mimeType.contains("zip") || mimeType.contains("rar") -> "ZIP" to Color(0xFF7C2D12)
-        else -> "FILE" to MaterialTheme.colorScheme.onSurfaceVariant
+    val text = when {
+        mimeType.startsWith("application/pdf") -> "PDF"
+        mimeType.startsWith("text/") -> "TXT"
+        mimeType.startsWith("image/") -> "IMG"
+        mimeType.startsWith("audio/") -> "AUD"
+        mimeType.startsWith("video/") -> "VID"
+        mimeType.contains("document") -> "DOC"
+        mimeType.contains("zip") || mimeType.contains("rar") -> "ZIP"
+        else -> "FILE"
     }
 
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = color,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
     )
-}
-
-/**
- * Get appropriate icon color based on file extension
- */
-private fun getFileIconColor(fileName: String): Color {
-    val extension = fileName.substringAfterLast(".", "").lowercase()
-    return when (extension) {
-        "pdf" -> Color(0xFFDC2626) // Red
-        "doc", "docx" -> Color(0xFF1D4ED8) // Blue
-        "xls", "xlsx" -> Color(0xFF059669) // Green
-        "ppt", "pptx" -> Color(0xFFEA580C) // Orange
-        "txt", "json", "xml" -> Color(0xFF7C3AED) // Purple
-        "jpg", "png", "gif", "webp" -> Color(0xFF2563EB) // Blue
-        "mp3", "wav", "m4a" -> Color(0xFFEA580C) // Orange
-        "mp4", "avi", "mov" -> Color(0xFFDC2626) // Red
-        "zip", "rar", "7z" -> Color(0xFF7C2D12) // Brown
-        else -> Color(0xFF6B7280) // Gray
-    }
 }

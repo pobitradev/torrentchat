@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.NoEncryption
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Warning as OutlinedWarning
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -41,9 +42,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.core.ui.component.sheet.LocalSheetDismiss
@@ -72,7 +71,7 @@ fun SecurityVerificationSheet(
 
     val colorScheme = MaterialTheme.colorScheme
     val accent = colorScheme.primary
-    val boxColor = colorScheme.surfaceVariant
+    val boxColor = colorScheme.surface
     val peerHexRegex = remember { Regex("^[0-9a-fA-F]{16}$") }
 
     BitchatBottomSheet(
@@ -93,8 +92,8 @@ fun SecurityVerificationSheet(
             if (peerID == null) {
                 Text(
                     text = stringResource(R.string.fingerprint_no_peer),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = BitchatFontFamily),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 val selectedPeerID = peerID!!
@@ -159,12 +158,11 @@ private fun SecurityVerificationHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.security_verification_title),
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontFamily = BitchatFontFamily,
+            text = stringResource(R.string.bitseed_safety_number_title),
+            style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold
             ),
-            color = accent
+            color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.weight(1f))
         val dismiss = LocalSheetDismiss.current
@@ -193,11 +191,11 @@ private fun buildStatusInfo(
         else -> Icons.Outlined.NoEncryption
     }
     val tint = when {
-        isVerified -> Color(0xFF32D74B)
-        sessionState == "failed" -> Color(0xFFFF3B30)
-        sessionState == "handshaking" -> Color(0xFFFF9500)
-        sessionState == "established" -> Color(0xFF32D74B)
-        else -> accent.copy(alpha = 0.6f)
+        isVerified -> accent
+        sessionState == "failed" -> MaterialTheme.colorScheme.error
+        sessionState == "handshaking" -> MaterialTheme.colorScheme.tertiary
+        sessionState == "established" -> accent
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     return SecurityStatusInfo(text, icon, tint)
 }
@@ -212,7 +210,7 @@ private fun SecurityStatusCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(boxColor, shape = MaterialTheme.shapes.medium)
+            .background(boxColor, shape = RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -226,17 +224,14 @@ private fun SecurityStatusCard(
             Text(
                 text = displayName,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = BitchatFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = accent
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = statusInfo.text,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = BitchatFontFamily
-                ),
-                color = accent.copy(alpha = 0.8f)
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -264,8 +259,7 @@ private fun SecurityVerificationActions(
         ) {
             Text(
                 text = stringResource(R.string.fingerprint_start_handshake),
-                fontFamily = BitchatFontFamily,
-                fontSize = 12.sp
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }
@@ -273,46 +267,41 @@ private fun SecurityVerificationActions(
     if (isVerified) {
         VerificationStatusRow(
             icon = Icons.Filled.Verified,
-            iconTint = Color(0xFF32D74B),
-            text = stringResource(R.string.fingerprint_verified_label),
-            textTint = Color(0xFF32D74B)
+            iconTint = accent,
+            text = stringResource(R.string.bitseed_verified),
+            textTint = accent
         )
         Text(
             text = stringResource(R.string.fingerprint_verified_message),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = BitchatFontFamily
-            ),
-            color = accent.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
         Button(
             onClick = { fingerprint?.let(onUnverify) },
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFFF3B30),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 text = stringResource(R.string.verify_remove),
-                fontFamily = BitchatFontFamily,
-                fontSize = 12.sp
+                style = MaterialTheme.typography.labelLarge
             )
         }
     } else {
         VerificationStatusRow(
             icon = Icons.Filled.Warning,
-            iconTint = Color(0xFFFF9500),
-            text = stringResource(R.string.fingerprint_not_verified_label),
-            textTint = Color(0xFFFF9500)
+            iconTint = MaterialTheme.colorScheme.tertiary,
+            text = stringResource(R.string.bitseed_not_verified_yet),
+            textTint = MaterialTheme.colorScheme.tertiary
         )
         Text(
             text = stringResource(R.string.fingerprint_not_verified_message_fmt, displayName),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = BitchatFontFamily
-            ),
-            color = accent.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
@@ -320,15 +309,14 @@ private fun SecurityVerificationActions(
             Button(
                 onClick = { onVerify(fingerprint) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF34C759),
-                    contentColor = Color.White
+                    containerColor = accent,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = stringResource(R.string.fingerprint_mark_verified),
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }
@@ -356,7 +344,6 @@ private fun VerificationStatusRow(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = BitchatFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             color = textTint
@@ -382,20 +369,16 @@ private fun FingerprintBlock(
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFamily = BitchatFontFamily,
                 fontWeight = FontWeight.Bold
             ),
-            color = accent.copy(alpha = 0.8f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (fingerprint != null) {
             Column {
                 Text(
                     text = formatFingerprint(fingerprint),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = BitchatFontFamily,
-                        fontSize = 14.sp
-                    ),
-                    color = accent,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -405,7 +388,7 @@ private fun FingerprintBlock(
                             onClick = {},
                             onLongClick = { showMenu = true }
                         )
-                        .background(boxColor, shape = MaterialTheme.shapes.small)
+                        .background(boxColor, shape = RoundedCornerShape(16.dp))
                         .padding(16.dp),
                 )
                 DropdownMenu(
@@ -424,8 +407,8 @@ private fun FingerprintBlock(
         } else {
             Text(
                 text = stringResource(R.string.fingerprint_pending),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = BitchatFontFamily),
-                color = Color(0xFFFF9500),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.padding(16.dp)
             )
         }

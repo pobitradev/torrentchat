@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BitSeedChat v3 copy for the media + identity sheets pass (audit #19-#22, #29, #30).
+     New strings live here so values/strings.xml stays untouched by this pass. -->
+<resources>
+    <!-- Media picker sheet (#20) -->
+    <string name="bitseed_media_photo">Photo</string>
+    <string name="bitseed_media_file">File</string>
+    <string name="bitseed_media_attach_title">Add to chat</string>
+
+    <!-- File viewer dialog (#22): same content as the legacy file_viewer_* strings, without emoji prefixes -->
+    <string name="bitseed_file_viewer_title">File received</string>
+    <string name="bitseed_file_viewer_name">%1$s</string>
+    <string name="bitseed_file_viewer_size">Size: %1$s</string>
+    <string name="bitseed_file_viewer_type">Type: %1$s</string>
+    <string name="bitseed_file_viewer_open_save">Open / Save</string>
+    <string name="bitseed_close">Close</string>
+
+    <!-- Identity QR sheet (#29) -->
+    <string name="bitseed_my_code">My code</string>
+    <string name="bitseed_scan_code">Scan</string>
+    <string name="bitseed_identity_title">Your BitSeedChat code</string>
+    <string name="bitseed_identity_hint">Show this code to a friend so they can check it is really you.</string>
+
+    <!-- Safety number sheet (#30) -->
+    <string name="bitseed_safety_number_title">Safety number</string>
+    <string name="bitseed_verified">Verified</string>
+    <string name="bitseed_not_verified_yet">Not verified yet</string>
+</resources>

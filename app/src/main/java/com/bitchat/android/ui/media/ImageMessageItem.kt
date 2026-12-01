@@ -53,7 +53,7 @@ fun ImageMessageItem(
     // Bubble mode wraps the image in the same tinted shell as text bubbles; Matrix mode keeps
     // the flat header-plus-card layout.
     val bubblesMode = bubbles
-    val imageShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    val imageShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
 
     val context = LocalContext.current
     val bmp = remember(path) { try { android.graphics.BitmapFactory.decodeFile(path) } catch (_: Exception) { null } }
@@ -139,7 +139,7 @@ fun ImageMessageItem(
                 )
             }
         } else {
-            Text(text = stringResource(com.bitchat.android.R.string.image_unavailable), fontFamily = BitchatFontFamily, color = Color.Gray)
+            Text(text = stringResource(com.bitchat.android.R.string.image_unavailable), fontFamily = BitchatFontFamily, color = colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -158,7 +158,7 @@ private fun ImageMessageCard(
     onLongPress: (() -> Unit)?,
 ) {
     if (bmp == null) {
-        Text(text = stringResource(com.bitchat.android.R.string.image_unavailable), fontFamily = BitchatFontFamily, color = Color.Gray)
+        Text(text = stringResource(com.bitchat.android.R.string.image_unavailable), fontFamily = BitchatFontFamily, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     val img = bmp.asImageBitmap()
@@ -205,7 +205,7 @@ private fun ImageMessageCard(
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
                     .size(22.dp)
-                    .background(Color.Gray.copy(alpha = 0.6f), CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                     .clickable { onCancelTransfer?.invoke(message) },
                 contentAlignment = Alignment.Center
             ) {

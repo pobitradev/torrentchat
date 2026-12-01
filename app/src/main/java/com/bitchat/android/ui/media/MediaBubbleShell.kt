@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,18 +29,16 @@ import com.bitchat.android.ui.DeliveryStatusIcon
 import com.bitchat.android.ui.formatTextMessageMetadata
 import com.bitchat.android.ui.formatTextMessageSender
 import com.bitchat.android.ui.isFromSelf
-import com.bitchat.android.ui.peerIdentityForMessage
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.ui.theme.ChatVisualTokens
 import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.ui.theme.MessageSenderTextStyle
-import com.bitchat.android.ui.theme.colorForPeer
 import java.text.SimpleDateFormat
 
 /**
- * Classic messenger shell for media messages (images, voice notes) in `ChatUiMode.Bubbles`,
- * mirroring the text-bubble treatment: the author's identity colour washes the fill and
- * hairline, the speaker-side corner tightens into a tail, the sender's name heads the first
+ * BitSeedChat v3 media card shell for media messages (images, voice notes) in
+ * `ChatUiMode.Bubbles`: one 16dp card — own messages on the pale brand-green container,
+ * incoming on the card surface — the sender's name heads the first
  * bubble of a run, and the timestamp (plus delivery ticks for own private messages) rides
  * flush-right beneath the media. The shell itself is long-clickable so media bubbles always
  * open the message action sheet even when no sender label is shown and the media consumes
@@ -59,20 +58,15 @@ fun MediaBubbleShell(
     content: @Composable () -> Unit,
 ) {
     val palette = LocalBitchatPalette.current
+    val colorScheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val isSelf = message.isFromSelf(currentUserNickname, myPeerID)
 
-    val authorColor = remember(message, isSelf, palette) {
-        if (isSelf) palette.accentOrange else colorForPeer(peerIdentityForMessage(message), palette)
-    }
-
-    val corner = ChatVisualTokens.BubbleCornerRadius
-    val tail = ChatVisualTokens.BubbleTailRadius
-    val bubbleShape = if (isSelf) {
-        RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = tail, bottomStart = corner)
-    } else {
-        RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = corner, bottomStart = tail)
-    }
+    // BitSeedChat v3 media card: one 16dp card for every media bubble — own messages in the
+    // pale brand-green container, incoming on the card surface. No per-author colour wash.
+    val bubbleShape = RoundedCornerShape(16.dp)
+    val cardColor = if (isSelf) colorScheme.primaryContainer else colorScheme.surface
+    val cardBorderColor = if (isSelf) colorScheme.primary.copy(alpha = 0.35f) else colorScheme.outline
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -82,11 +76,11 @@ fun MediaBubbleShell(
             modifier = Modifier
                 .border(
                     width = 1.dp,
-                    color = authorColor.copy(alpha = ChatVisualTokens.BubbleBorderAlpha),
+                    color = cardBorderColor,
                     shape = bubbleShape
                 )
                 .background(
-                    color = authorColor.copy(alpha = ChatVisualTokens.BubbleBackgroundAlpha),
+                    color = cardColor,
                     shape = bubbleShape
                 )
                 .combinedClickable(
@@ -140,7 +134,8 @@ fun MediaBubbleShell(
                 ) {
                     Text(
                         text = formatTextMessageMetadata(message, timeFormatter),
-                        fontFamily = BitchatFontFamily,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
                     )
                     if (isSelf && message.isPrivate) {
                         message.deliveryStatus?.let { status ->
