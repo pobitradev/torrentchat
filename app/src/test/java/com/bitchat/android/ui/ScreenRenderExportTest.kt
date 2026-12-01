@@ -26,7 +26,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.annotation.GraphicsModeConfig
 
 /**
  * Screenshot proof for design review: renders the REAL BitsMsg screens with
@@ -41,7 +40,7 @@ import org.robolectric.annotation.GraphicsModeConfig
  * names, messages, or identifiers in tests or screenshots).
  */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsModeConfig.Mode.NATIVE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class, qualifiers = "w400dp-h900dp")
 class ScreenRenderExportTest {
 
