@@ -3,6 +3,7 @@ package com.bitchat.android.ui
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
 import java.io.File
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -77,11 +79,24 @@ class ScreenRenderExportTest {
             // Advance the frozen test clock so the newly shown screen
             // settles one frame in before capturing.
             compose.mainClock.advanceTimeBy(500)
+
+            // Pump Robolectric's paused main looper: on Android the draw
+            // pass is driven by the Choreographer, not by the compose test
+            // clock, so advanceTimeBy alone never produces a frame and
+            // waitForIdle/captureToImage time out after 2000 ms even on
+            // fully static content. (Round 7 froze the clock, but the
+            // blocker was never the animation clock: grep confirms no
+            // infinite animation in the welcome/components composables.)
+            // Bounded idleFor, not idle(): view-model screens may keep
+            // re-posting work to the main looper.
+            shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+
             try {
                 compose.waitForIdle()
             } catch (_: Throwable) {
                 // Infinite animations (connection glow) never idle; the frame
                 // on screen is still the frame worth capturing.
+                shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
             }
             val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
             val file = File(outDir, "$name.png")
@@ -113,6 +128,9 @@ class ScreenRenderExportTest {
         // (connection glow) and captureToImage waits for idle, so with the
         // clock auto-advancing it times out after 2000 ms instead of
         // capturing. Frozen, each capture takes the frame at a fixed time.
+        // NOTE (round 8): the freeze alone did NOT fix the timeout — the
+        // draw pass is Choreographer-driven, so capture() also pumps the
+        // paused main looper before waiting for idle; see there.
         compose.mainClock.autoAdvance = false
 
         // View-model screens, attempted with the app's real services.
