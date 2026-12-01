@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -46,6 +49,12 @@ class ScreenRenderExportTest {
 
     private val compose = createComposeRule()
 
+    // Screen selector for the single setContent below: the compose rule sets
+    // content on the Activity exactly once per test, so screens switch
+    // through state instead of repeated setContent calls (a second
+    // setContent throws "ComponentActivity has already set content").
+    private var screen by mutableStateOf(0)
+
     @get:Rule
     val rules: RuleChain = RuleChain
         .outerRule(object : ExternalResource() {
@@ -65,6 +74,9 @@ class ScreenRenderExportTest {
 
     private fun capture(name: String, results: MutableList<String>) {
         try {
+            // Advance the frozen test clock so the newly shown screen
+            // settles one frame in before capturing.
+            compose.mainClock.advanceTimeBy(500)
             try {
                 compose.waitForIdle()
             } catch (_: Throwable) {
@@ -82,29 +94,28 @@ class ScreenRenderExportTest {
         }
     }
 
+    private fun showScreen(index: Int, name: String, results: MutableList<String>) {
+        try {
+            screen = index
+            capture(name, results)
+        } catch (t: Throwable) {
+            results += "$name.png FAILED ${t.javaClass.simpleName}: ${t.message}"
+        }
+    }
+
     @Test
     fun exportScreens() {
         outDir.mkdirs()
         val results = mutableListOf<String>()
         results += "BitsMsg screen renders — real production composables, synthetic data only."
 
-        // 1. Welcome / first-run name step (stateless).
-        try {
-            compose.setContent {
-                BitchatTheme {
-                    NicknameSetupScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        currentNickname = "anon1234",
-                        onStart = {}
-                    )
-                }
-            }
-            capture("01-welcome", results)
-        } catch (t: Throwable) {
-            results += "01-welcome.png FAILED ${t.javaClass.simpleName}: ${t.message}"
-        }
+        // Freeze the test clock: several screens carry infinite animations
+        // (connection glow) and captureToImage waits for idle, so with the
+        // clock auto-advancing it times out after 2000 ms instead of
+        // capturing. Frozen, each capture takes the frame at a fixed time.
+        compose.mainClock.autoAdvance = false
 
-        // 2-4. View-model screens, attempted with the app's real services.
+        // View-model screens, attempted with the app's real services.
         val viewModel = try {
             val app = RuntimeEnvironment.getApplication()
             ChatViewModel(
@@ -117,10 +128,19 @@ class ScreenRenderExportTest {
             null
         }
 
-        if (viewModel != null) {
-            try {
-                compose.setContent {
-                    BitchatTheme {
+        // One setContent for the whole test: the rule sets content on the
+        // Activity once — a second setContent throws "has already set
+        // content". Screens switch through the `screen` state instead.
+        compose.setContent {
+            BitchatTheme {
+                when (screen) {
+                    // 1. Welcome / first-run name step (stateless).
+                    0 -> NicknameSetupScreen(
+                        modifier = Modifier.fillMaxSize(),
+                        currentNickname = "anon1234",
+                        onStart = {}
+                    )
+                    1 -> if (viewModel != null) {
                         ChatsHomeScreen(
                             viewModel = viewModel,
                             onOpenNearby = {},
@@ -129,15 +149,7 @@ class ScreenRenderExportTest {
                             onShowVerification = {}
                         )
                     }
-                }
-                capture("02-chats-home", results)
-            } catch (t: Throwable) {
-                results += "02-chats-home.png FAILED ${t.javaClass.simpleName}: ${t.message}"
-            }
-
-            try {
-                compose.setContent {
-                    BitchatTheme {
+                    2 -> if (viewModel != null) {
                         ProfileScreen(
                             viewModel = viewModel,
                             onShowAppInfo = {},
@@ -146,33 +158,11 @@ class ScreenRenderExportTest {
                             onOpenNearby = {}
                         )
                     }
-                }
-                capture("03-profile", results)
-            } catch (t: Throwable) {
-                results += "03-profile.png FAILED ${t.javaClass.simpleName}: ${t.message}"
-            }
-
-            try {
-                compose.setContent {
-                    BitchatTheme {
+                    3 -> if (viewModel != null) {
                         ChatScreen(viewModel = viewModel)
                     }
-                }
-                capture("04-app-shell", results)
-            } catch (t: Throwable) {
-                results += "04-app-shell.png FAILED ${t.javaClass.simpleName}: ${t.message}"
-            }
-        } else {
-            results += "02-chats-home.png SKIPPED (no view model)"
-            results += "03-profile.png SKIPPED (no view model)"
-            results += "04-app-shell.png SKIPPED (no view model)"
-        }
-
-        // 5. Signature components: bottom bar + seeder-arc status card.
-        try {
-            compose.setContent {
-                BitchatTheme {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    // 5. Signature components: bottom bar + seeder-arc status card.
+                    else -> Column(modifier = Modifier.fillMaxWidth()) {
                         SeederArcCard(nearbyCount = 3, chatCount = 5)
                         BitsMsgBottomBar(
                             selected = HomeDestination.Chats,
@@ -182,10 +172,21 @@ class ScreenRenderExportTest {
                     }
                 }
             }
-            capture("05-shell-components", results)
-        } catch (t: Throwable) {
-            results += "05-shell-components.png FAILED ${t.javaClass.simpleName}: ${t.message}"
         }
+
+        showScreen(0, "01-welcome", results)
+
+        if (viewModel != null) {
+            showScreen(1, "02-chats-home", results)
+            showScreen(2, "03-profile", results)
+            showScreen(3, "04-app-shell", results)
+        } else {
+            results += "02-chats-home.png SKIPPED (no view model)"
+            results += "03-profile.png SKIPPED (no view model)"
+            results += "04-app-shell.png SKIPPED (no view model)"
+        }
+
+        showScreen(4, "05-shell-components", results)
 
         File(outDir, "index.txt").writeText(results.joinToString("\n"))
     }

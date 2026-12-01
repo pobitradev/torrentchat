@@ -31,10 +31,18 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
+// Plain Application, not the manifest BitchatApplication: its onCreate
+// starts ArtiTorManager on real Dispatchers.IO, and the native Arti lib
+// cannot load in the unit-test JVM — the uncaught NoClassDefFoundError
+// poisons the next runTest with UncaughtExceptionsBeforeTest. This test
+// only needs an Application Context (cacheDir, resources), which the
+// plain Application supplies.
+@Config(application = Application::class)
 class ApkDownloadViewModelTest {
     private lateinit var application: Application
 
