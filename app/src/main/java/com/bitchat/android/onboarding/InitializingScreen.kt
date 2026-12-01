@@ -2,6 +2,8 @@ package com.bitchat.android.onboarding
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -166,7 +168,7 @@ fun InitializationErrorScreen(
                 color = colorScheme.errorContainer
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Warning,
+                    imageVector = Icons.Outlined.Info,
                     contentDescription = null,
                     tint = colorScheme.error,
                     modifier = Modifier

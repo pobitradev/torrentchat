@@ -176,7 +176,7 @@ private fun BluetoothNotSupportedContent(
             color = colorScheme.errorContainer
         ) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.Warning,
+                imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = colorScheme.error,
                 modifier = Modifier

@@ -44,7 +44,7 @@
     <string name="bitseed_profile_set_name">Set your name</string>
     <string name="bitseed_profile_name_unset_body">This device still uses an automatic name. Pick the name people will see.</string>
     <string name="bitseed_profile_private_mode">Private Mode</string>
-    <string name="bitseed_profile_private_mode_body">Turn on to hide app content when you don't want others to see your screen. Screenshots are blocked while this is on.</string>
+    <string name="bitseed_profile_private_mode_body">Turn on to hide app content when you don\'t want others to see your screen. Screenshots are blocked while this is on.</string>
     <string name="bitseed_profile_bt_discovery">Bluetooth discovery</string>
     <string name="bitseed_profile_bt_discovery_body">Find and chat with people nearby over Bluetooth, no internet needed. Both devices need this enabled to connect.</string>
     <string name="bitseed_profile_my_code">My code</string>

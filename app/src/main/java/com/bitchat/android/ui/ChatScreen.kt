@@ -572,7 +572,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
         if (showBottomBar) {
             BitsMsgBottomBar(
                 selected = homeDestination,
-                chatsBadgeCount = hasUnreadPrivateMessages.values.sum() +
+                chatsBadgeCount = hasUnreadPrivateMessages.size +
                     hasUnreadChannels.values.sum(),
                 onSelect = { homeDestination = it },
                 modifier = Modifier.align(Alignment.BottomCenter)

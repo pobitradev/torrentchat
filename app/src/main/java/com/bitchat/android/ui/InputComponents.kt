@@ -499,6 +499,10 @@ fun MessageInput(
                     animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
                     label = "waveformAlpha"
                 )
+                // Hoisted out of the semantics block below: stringResource is
+                // @Composable and cannot be called inside a SemanticsPropertyReceiver.
+                val recordingIndicatorDescription =
+                    stringResource(R.string.bitseed_chat_recording_indicator)
                 if (isRecording) {
                     Row(
                         modifier = Modifier
@@ -518,8 +522,7 @@ fun MessageInput(
                             modifier = Modifier
                                 .size(18.dp)
                                 .semantics {
-                                    contentDescription =
-                                        stringResource(R.string.bitseed_chat_recording_indicator)
+                                    contentDescription = recordingIndicatorDescription
                                 }
                         )
                         Spacer(Modifier.width(8.dp))
