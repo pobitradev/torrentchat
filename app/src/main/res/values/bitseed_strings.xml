@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BitSeedChat v3 UI strings (full-UI replacement pass). New copy lives here so the
+     upstream strings.xml stays untouched except for brand renames. -->
+<resources>
+    <!-- Welcome / first run -->
+    <string name="bitseed_welcome_title">Welcome to BitSeedChat</string>
+    <string name="bitseed_promise_no_server_title">No server</string>
+    <string name="bitseed_promise_no_server_body">Messages travel from phone to phone. No company server ever holds them.</string>
+    <string name="bitseed_promise_no_number_title">No phone number</string>
+    <string name="bitseed_promise_no_number_body">No email, no sign-up forms. Your name is your account.</string>
+    <string name="bitseed_promise_offline_title">Works without internet</string>
+    <string name="bitseed_promise_offline_body">People nearby connect over a Bluetooth mesh — even with no signal at all.</string>
+    <string name="bitseed_nickname_title">What should people call you?</string>
+    <string name="bitseed_nickname_note">Your name — no phone, no email. This is how people nearby will see you.</string>
+    <string name="bitseed_nickname_hint">Your name</string>
+    <string name="bitseed_start">Start chatting</string>
+
+    <!-- Empty states -->
+    <string name="bitseed_empty_chats_title">No chats yet</string>
+    <string name="bitseed_empty_chats_body">Share your code so friends can reach you.</string>
+    <string name="bitseed_empty_chats_action">Share my code</string>
+    <string name="bitseed_empty_timeline_title">Nobody nearby yet</string>
+    <string name="bitseed_empty_timeline_body">Messages will appear here when people are around.</string>
+
+    <!-- Settings (v3 structure) -->
+    <string name="bitseed_settings">Settings</string>
+    <string name="bitseed_settings_appearance">Appearance</string>
+    <string name="bitseed_settings_privacy_safety">Privacy &amp; safety</string>
+    <string name="bitseed_settings_network">Network</string>
+    <string name="bitseed_settings_about">About</string>
+
+    <!-- Dialogs -->
+    <string name="bitseed_panic_title">Erase everything?</string>
+    <string name="bitseed_panic_body">This erases everything on this phone — your name, keys, chats and settings. There is no undo and no server backup.</string>
+</resources>
