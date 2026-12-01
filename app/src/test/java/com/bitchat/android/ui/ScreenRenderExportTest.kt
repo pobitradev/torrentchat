@@ -8,19 +8,45 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bitchat.android.R
+import com.bitchat.android.model.BitchatMessage
+import com.bitchat.android.model.BitchatMessageType
 import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
 import java.io.File
+import java.util.Date
 import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
@@ -216,43 +242,56 @@ class ScreenRenderExportTest {
         // Activity once — a second setContent throws "has already set
         // content". Screens switch through the `screen` state instead.
         compose.setContent {
-            BitchatTheme {
-                when (screen) {
-                    // 1. Welcome / first-run name step (stateless).
-                    0 -> NicknameSetupScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        currentNickname = "anon1234",
-                        onStart = {}
-                    )
-                    1 -> if (viewModel != null) {
-                        ChatsHomeScreen(
-                            viewModel = viewModel,
-                            onOpenNearby = {},
-                            onShowAppInfo = {},
-                            onPanicClear = {},
-                            onShowVerification = {}
+            // v0.5: the exports are judged as the app's dark face. Robolectric's
+            // default uiMode is NOTNIGHT, so the v0.4 exports silently rendered
+            // the LIGHT scheme — white cards and dark text on the raw black
+            // window background the harness never painted. Force the dark
+            // scheme and paint the app background exactly like MainActivity's
+            // Scaffold (containerColor = background) so the PNGs show the
+            // screens as a user on the dark theme actually sees them.
+            BitchatTheme(darkTheme = true) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    when (screen) {
+                        // 1. Welcome / first-run name step (stateless).
+                        0 -> NicknameSetupScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            currentNickname = "anon1234",
+                            onStart = {}
                         )
-                    }
-                    2 -> if (viewModel != null) {
-                        ProfileScreen(
-                            viewModel = viewModel,
-                            onShowAppInfo = {},
-                            onShowVerification = {},
-                            onOpenLocationChannels = {},
-                            onOpenNearby = {}
-                        )
-                    }
-                    3 -> if (viewModel != null) {
-                        ChatScreen(viewModel = viewModel)
-                    }
-                    // 5. Signature components: bottom bar + seeder-arc status card.
-                    else -> Column(modifier = Modifier.fillMaxWidth()) {
-                        SeederArcCard(nearbyCount = 3, chatCount = 5)
-                        BitsMsgBottomBar(
-                            selected = HomeDestination.Chats,
-                            chatsBadgeCount = 2,
-                            onSelect = {}
-                        )
+                        1 -> if (viewModel != null) {
+                            ChatsHomeScreen(
+                                viewModel = viewModel,
+                                onOpenNearby = {},
+                                onShowAppInfo = {},
+                                onPanicClear = {},
+                                onShowVerification = {}
+                            )
+                        }
+                        2 -> if (viewModel != null) {
+                            ProfileScreen(
+                                viewModel = viewModel,
+                                onShowAppInfo = {},
+                                onShowVerification = {},
+                                onOpenLocationChannels = {},
+                                onOpenNearby = {}
+                            )
+                        }
+                        3 -> if (viewModel != null) {
+                            ChatScreen(viewModel = viewModel)
+                        }
+                        // 5. Signature components: bottom bar + seeder-arc status card.
+                        4 -> Column(modifier = Modifier.fillMaxWidth()) {
+                            SeederArcCard(nearbyCount = 3, chatCount = 5)
+                            BitsMsgBottomBar(
+                                selected = HomeDestination.Chats,
+                                chatsBadgeCount = 2,
+                                onSelect = {}
+                            )
+                        }
+                        else -> Box(modifier = Modifier.fillMaxSize())
                     }
                 }
             }
@@ -269,7 +308,8 @@ class ScreenRenderExportTest {
         // 03 "Set your name" (ProfileScreen header, anon-default nickname)
         // 04 "Nobody nearby yet" (ChatScreen empty-timeline title; fresh
         //    view model has no messages)
-        // 05 "seeding for 5 chats" (SeederArcCard with the passed counts;
+        // 05 "Seeding for 5 chats" (SeederArcCard with the passed counts,
+        //    capital S since the v0.5 card shows it as its own status line;
         //    "Chats"/"Profile" would NOT work — ChatScreen renders the
         //    bottom bar too)
         showScreen(0, "01-welcome", "What should people call you?", results)
@@ -298,7 +338,7 @@ class ScreenRenderExportTest {
             results += "04-app-shell.png SKIPPED (no view model)"
         }
 
-        showScreen(4, "05-shell-components", "seeding for 5 chats", results)
+        showScreen(4, "05-shell-components", "Seeding for 5 chats", results)
 
         File(outDir, "index.txt").writeText(results.joinToString("\n"))
     }
