@@ -15,7 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
@@ -49,7 +49,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w400dp-h900dp")
 class ScreenRenderExportTest {
 
-    private val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
 
     // Screen selector for the single setContent below: the compose rule sets
     // content on the Activity exactly once per test, so screens switch
