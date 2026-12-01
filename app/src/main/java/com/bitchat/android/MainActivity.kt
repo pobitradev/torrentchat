@@ -127,6 +127,13 @@ class MainActivity : OrientationAwareActivity() {
         // Enable edge-to-edge display for modern Android look
         enableEdgeToEdge()
 
+        // BitsMsg Private Mode (Profile screen): while the user has it on,
+        // the window stays FLAG_SECURE — screenshots blocked, content hidden
+        // in the app switcher — across restarts, not just for the session.
+        if (com.bitchat.android.ui.isPrivateModeEnabled(this)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+
         // Initialize permission management
         permissionManager = PermissionManager(this)
         // Start the foreground service when allowed, then get mesh instances from the holder.
@@ -461,8 +468,12 @@ class MainActivity : OrientationAwareActivity() {
         lifecycleScope.launch {
             delay(200) // Small delay for smooth transition
 
-            if (permissionManager.isFirstTimeLaunch() && !isWelcomeDone()) {
-                // BitsMsg v3 front door: pick a name before anything else.
+            if (!isWelcomeDone()) {
+                // BitsMsg front door: pick a name before anything else. This is
+                // not limited to first installs — an install that predates the
+                // welcome step still carries the engine's automatic "@anon####"
+                // name, and that name must never be the user's face. The step
+                // shows once; welcome_done is set when it completes.
                 mainViewModel.updateOnboardingState(OnboardingState.NICKNAME_SETUP)
             } else if (permissionManager.isFirstTimeLaunch()) {
                 mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)
