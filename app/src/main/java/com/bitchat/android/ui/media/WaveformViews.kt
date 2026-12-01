@@ -42,7 +42,7 @@ fun ScrollingWaveformRecorder(
             kotlinx.coroutines.delay(80)
         }
     }
-    WaveformCanvas(modifier = modifier, samples = samples, fillProgress = 1f, baseColor = Color(0xFF444444), fillColor = Color(0xFF00FF7F))
+    WaveformCanvas(modifier = modifier, samples = samples, fillProgress = 1f, baseColor = Color(0xFF444444), fillColor = Color(0xFF5BCE81))
 }
 
 @Composable
@@ -81,7 +81,7 @@ fun WaveformPreview(
         fillProgress = if (stateSamples.isEmpty()) 0f else progress,
         baseColor = baseColor,
         fillColor = when {
-            sendProgress != null -> Color(0xFF1E88E5) // blue while sending
+            sendProgress != null -> Color(0xFF5BCE81) // brand green while sending
             else -> playedColor
         },
         onSeek = onSeek

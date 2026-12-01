@@ -255,7 +255,7 @@ fun formatSystemMessage(
             fontWeight = FontWeight.Medium,
         )
     )
-    builder.append("// ")
+    // BitSeedChat: no terminal "//" prefix on system events — they render as quiet pills.
     builder.append(message.content)
     builder.pop()
 

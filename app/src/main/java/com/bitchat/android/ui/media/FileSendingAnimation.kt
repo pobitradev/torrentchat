@@ -151,7 +151,7 @@ private fun FileProgressBars(
         text = progressString,
         style = MaterialTheme.typography.bodySmall.copy(
             fontFamily = BitchatFontFamily,
-            color = Color(0xFF00FF7F) // Matrix green
+            color = Color(0xFF5BCE81) // BitSeedChat brand green
         ),
         modifier = modifier
     )
