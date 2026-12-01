@@ -24,7 +24,13 @@ internal val BitchatFontFamily: FontFamily = FontFamily.Default
 internal object ChatVisualTokens {
     val MessageBodyFontSize: TextUnit = 16.sp
     val MessageBodyLineHeight: TextUnit = 23.sp
-    val SenderFontSize: TextUnit = 13.sp
+
+    /**
+     * Sender label size = the v0.5 type scale's label size. This token is the single
+     * definition: the applied sender style and spans read it here, and
+     * [Typography.labelLarge] reads it from here too, so the two can never diverge.
+     */
+    val SenderFontSize: TextUnit = 14.sp
     val SenderLineHeight: TextUnit = 16.sp
     val SystemActionFontSize: TextUnit = 12.sp
     val SystemActionLineHeight: TextUnit = 16.sp

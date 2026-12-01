@@ -88,7 +88,9 @@ val Typography = Typography(
     labelLarge = TextStyle(
         fontFamily = BitchatFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
+        // The scale's label size is defined once, in ChatVisualTokens, and read
+        // from there so the exported scale and the applied chat styles agree.
+        fontSize = ChatVisualTokens.SenderFontSize,
         lineHeight = 18.sp
     ),
     labelMedium = TextStyle(

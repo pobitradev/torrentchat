@@ -143,8 +143,8 @@ class ChatUIUtilsTest {
 
     @Test
     fun `chat text styles match the exported type scale`() {
-        assertEquals(15.sp, MessageBodyTextStyle.fontSize)
-        assertEquals(21.sp, MessageBodyTextStyle.lineHeight)
+        assertEquals(16.sp, MessageBodyTextStyle.fontSize)
+        assertEquals(23.sp, MessageBodyTextStyle.lineHeight)
         assertEquals(FontWeight.Normal, MessageBodyTextStyle.fontWeight)
         assertEquals(BitchatFontFamily, MessageBodyTextStyle.fontFamily)
         assertEquals(14.sp, MessageSenderTextStyle.fontSize)
