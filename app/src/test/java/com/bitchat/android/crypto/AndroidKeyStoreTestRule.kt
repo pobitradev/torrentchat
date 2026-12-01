@@ -3,6 +3,7 @@ package com.bitchat.android.crypto
 import android.security.keystore.KeyGenParameterSpec
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.InvalidAlgorithmParameterException
 import java.security.Key
 import java.security.KeyFactory
 import java.security.KeyStore
@@ -13,7 +14,6 @@ import java.security.SecureRandom
 import java.security.Security
 import java.security.cert.Certificate
 import java.security.spec.AlgorithmParameterSpec
-import java.security.spec.InvalidAlgorithmParameterException
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Collections
 import java.util.Date
@@ -128,6 +128,18 @@ private class InMemoryKeyStoreSpi : KeyStoreSpi() {
             is KeyStore.TrustedCertificateEntry -> entry.trustedCertificate
             else -> null
         }
+    }
+
+    override fun engineGetCertificateAlias(cert: Certificate): String? {
+        for ((alias, entry) in entries) {
+            val entryCert = when (entry) {
+                is KeyStore.PrivateKeyEntry -> entry.certificate
+                is KeyStore.TrustedCertificateEntry -> entry.trustedCertificate
+                else -> null
+            }
+            if (entryCert == cert) return alias
+        }
+        return null
     }
 
     override fun engineGetCertificateChain(alias: String): Array<Certificate>? =
