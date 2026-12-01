@@ -81,7 +81,7 @@ class AndroidKeyStoreTestRule : TestRule {
 
 private class AndroidKeyStoreTestProvider : Provider(
     "AndroidKeyStore",
-    "1.0",
+    1.0,
     "Test-only in-memory AndroidKeyStore for Robolectric unit tests"
 ) {
     init {
