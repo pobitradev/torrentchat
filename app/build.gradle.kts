@@ -26,6 +26,23 @@ require(
     "BITCHAT_GITHUB_RELEASE_CERT_SHA256 must be a SHA-256 certificate fingerprint"
 }
 
+// BitsMsg stable TEST signing for debug builds (see app/signing/README.md).
+// CI runners mint a fresh debug key per run, so consecutive CI debug APKs had
+// different signatures and Android refused update installs. The committed
+// base64 text decodes to the project's dedicated test keystore, so every
+// debug build carries the same certificate. TEST ONLY — this key is public
+// by design and must never sign a release or Play build.
+val bitsmsgTestKeystore =
+    layout.projectDirectory.file("signing/bitsmsg-test-keystore.p12").asFile
+val bitsmsgTestKeystoreB64 =
+    layout.projectDirectory.file("signing/bitsmsg-test-keystore.b64").asFile
+if (!bitsmsgTestKeystore.exists() && bitsmsgTestKeystoreB64.exists()) {
+    bitsmsgTestKeystore.parentFile.mkdirs()
+    bitsmsgTestKeystore.writeBytes(
+        java.util.Base64.getMimeDecoder().decode(bitsmsgTestKeystoreB64.readText())
+    )
+}
+
 android {
     namespace = "com.bitchat.android"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -65,6 +82,20 @@ android {
 
     if (composerUiTests) {
         sourceSets.getByName("androidTest").kotlin.directories.add("src/composerAndroidTest/java")
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            // Stable test certificate for every debug build (decoded above).
+            // Falls back to the SDK's per-machine debug key when the encoded
+            // keystore is absent, so a partial checkout still builds.
+            if (bitsmsgTestKeystore.exists()) {
+                storeFile = bitsmsgTestKeystore
+                storePassword = "android"
+                keyAlias = "AndroidDebugKey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
@@ -116,6 +147,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        unitTests {
+            // Robolectric renders of the real screens (ScreenRenderExportTest)
+            // need the app's merged resources on the unit-test classpath.
+            isIncludeAndroidResources = true
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
