@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
