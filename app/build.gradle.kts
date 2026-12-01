@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Base64
 
 plugins {
     alias(libs.plugins.android.application)
@@ -39,7 +40,7 @@ val bitsmsgTestKeystoreB64 =
 if (!bitsmsgTestKeystore.exists() && bitsmsgTestKeystoreB64.exists()) {
     bitsmsgTestKeystore.parentFile.mkdirs()
     bitsmsgTestKeystore.writeBytes(
-        java.util.Base64.getMimeDecoder().decode(bitsmsgTestKeystoreB64.readText())
+        Base64.getMimeDecoder().decode(bitsmsgTestKeystoreB64.readText())
     )
 }
 
