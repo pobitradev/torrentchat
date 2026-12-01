@@ -611,56 +611,60 @@ internal fun ChannelRow(
 
     // BitsMsg v3: channels get the same free-standing card treatment as
     // conversations — own surface, own shadow, a gap from the next card.
+    // v0.5: hairline border instead of shadow, and the leading slot becomes a
+    // hash avatar disc in the conversation-row family.
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         color = colorScheme.surface,
         shape = RoundedCornerShape(18.dp),
-        shadowElevation = 2.dp
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onChannelClick)
-            .padding(horizontal = SheetRowHorizontal, vertical = SheetRowVertical),
+            .padding(horizontal = SheetRowHorizontal, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(SheetRowLeadingSlot),
+            modifier = Modifier
+                .size(40.dp)
+                .background(
+                    if (isSelected) colorScheme.primaryContainer
+                    else colorScheme.surfaceVariant,
+                    CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(SheetRowSelectedDot)
-                        .background(colorScheme.primary, CircleShape)
-                )
-            } else if (unreadCount > 0) {
-                UnreadBadge(count = unreadCount, colorScheme = colorScheme)
-            } else {
-                Text(
-                    text = "#",
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "#",
+                fontFamily = BitchatFontFamily,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isSelected) colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
-        Spacer(modifier = Modifier.width(SheetRowLeadingGutter))
+        Spacer(modifier = Modifier.width(12.dp))
 
         Text(
             text = channel,
             fontFamily = BitchatFontFamily,
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             color = if (isSelected) colorScheme.primary else colorScheme.onSurface,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+
+        if (unreadCount > 0) {
+            UnreadBadge(count = unreadCount, colorScheme = colorScheme)
+            Spacer(modifier = Modifier.width(4.dp))
+        }
 
         CloseButton(onClick = onLeaveChannel)
     }
@@ -948,7 +952,10 @@ internal fun ConversationSectionStatus(
             .padding(horizontal = AboutHorizontalPadding)
             .padding(top = 10.dp),
         color = MaterialTheme.colorScheme.surface,
-        shape = AboutCardShape
+        shape = AboutCardShape,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
@@ -964,6 +971,7 @@ internal fun ConversationSectionStatus(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
     }
 }
 
@@ -974,7 +982,7 @@ internal fun ConversationGroupLabel(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AboutHorizontalPadding + 4.dp)
-            .padding(top = 12.dp, bottom = 6.dp),
+            .padding(top = 18.dp, bottom = 8.dp),
         style = MaterialTheme.typography.labelMedium.copy(
             fontFamily = BitchatFontFamily,
             fontWeight = FontWeight.SemiBold
@@ -1065,13 +1073,14 @@ internal fun ConversationSwipeItem(
 
     // BitsMsg v3: every conversation is its own free-standing card with a
     // visible gap from its neighbours — not a row inside one grouped card.
+    // v0.5: hairline border instead of shadow, matching the home card family.
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
         color = colorScheme.surface,
         shape = shape,
-        shadowElevation = 2.dp
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
         SwipeToDismissBox(
             modifier = Modifier.clip(shape),
@@ -1284,7 +1293,7 @@ private fun ConversationRow(
             .clickable(onClick = onClick)
             .padding(
                 horizontal = SheetRowHorizontal,
-                vertical = 10.dp
+                vertical = 12.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1295,6 +1304,7 @@ private fun ConversationRow(
             theyFavoritedUs = theyFavoritedUs,
             isVerified = isVerified,
             isOffline = isOffline,
+            size = 50.dp,
             badge = {
                 when {
                     conversation.isConnected -> Icon(
@@ -1332,6 +1342,11 @@ private fun ConversationRow(
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
+            // v0.5 messenger layout: the name row carries the time at its end
+            // (brand green while unread), the preview row below is one quiet
+            // line. The name itself goes neutral — the per-contact tint lives
+            // on the avatar now, not on the text, so a list of chats reads as
+            // one calm column instead of a rainbow.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1341,12 +1356,12 @@ private fun ConversationRow(
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = BitchatFontFamily,
                         fontWeight = if (conversation.unreadCount > 0) {
-                            FontWeight.Bold
+                            FontWeight.SemiBold
                         } else {
                             FontWeight.Medium
                         }
                     ),
-                    color = assignedColor,
+                    color = colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1357,7 +1372,7 @@ private fun ConversationRow(
                             fontFamily = BitchatFontFamily,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = assignedColor.copy(alpha = SUFFIX_ALPHA)
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
                 if (conversation.isPinned) {
@@ -1376,42 +1391,49 @@ private fun ConversationRow(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+                Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = messagePreview,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = relativeTime,
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = BitchatFontFamily,
-                        fontWeight = if (!conversation.draft.isNullOrBlank()) {
-                            FontWeight.Medium
+                        fontWeight = if (conversation.unreadCount > 0) {
+                            FontWeight.SemiBold
                         } else {
                             FontWeight.Normal
                         }
                     ),
-                    color = if (!conversation.draft.isNullOrBlank()) {
-                        MaterialTheme.colorScheme.tertiary
+                    color = if (conversation.unreadCount > 0) {
+                        colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        colorScheme.onSurfaceVariant
                     },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Text(
-                    text = stringResource(
-                        R.string.conversation_preview_timestamp,
-                        relativeTime
-                    ),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = BitchatFontFamily
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = messagePreview,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = BitchatFontFamily,
+                    fontSize = 14.sp,
+                    fontWeight = if (
+                        !conversation.draft.isNullOrBlank() ||
+                        conversation.unreadCount > 0
+                    ) {
+                        FontWeight.Medium
+                    } else {
+                        FontWeight.Normal
+                    }
+                ),
+                color = when {
+                    !conversation.draft.isNullOrBlank() ->
+                        MaterialTheme.colorScheme.tertiary
+                    conversation.unreadCount > 0 -> colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
 
         UnreadBadge(
@@ -1423,11 +1445,12 @@ private fun ConversationRow(
         Box {
             IconButton(
                 onClick = { showActions = true },
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Icon(
                     Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.conversation_actions),
+                    modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

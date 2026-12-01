@@ -232,15 +232,6 @@ private val ComposerButtonDisc = 36.dp
 internal val ComposerIconSize = 20.dp
 
 /**
- * Opacity of the composer pill.
- *
- * Not fully opaque: the message list scrolls underneath the composer, and letting a hint of it
- * through is what makes the bar read as sitting *over* the conversation rather than boxing it in.
- * Kept high enough that text in the field never loses contrast.
- */
-private const val ComposerFillAlpha = 0.88f
-
-/**
  * The shared visual treatment for every button in the composer: camera, microphone, send.
  *
  * One style for all three, so the cluster reads as a set. At rest they are neutral grey discs;
@@ -372,11 +363,15 @@ fun MessageInput(
 
     // Recording is the one state worth shouting about, so it overrides focus. While recording
     // the outline also firms up slightly in the same fast sweep — present, but muted.
+    // v0.5: the resting/focused border and fill come from the palette's dedicated
+    // input tokens (neutral, untinted — built for exactly this surface) instead of
+    // the translucent scheme surface, so the pill reads as one solid crafted
+    // object against the transcript.
     val borderColor by animateColorAsState(
         targetValue = when {
             isRecording -> colorScheme.primary.copy(alpha = 0.65f)
-            isFocused.value -> colorScheme.onSurfaceVariant
-            else -> colorScheme.outline
+            isFocused.value -> palette.inputOutlineFocused
+            else -> palette.inputOutline
         },
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "composerBorder"
@@ -391,8 +386,8 @@ fun MessageInput(
     val containerColor by animateColorAsState(
         targetValue = when {
             isRecording -> colorScheme.surfaceVariant.copy(alpha = 0.97f)
-            else -> (if (isFocused.value) colorScheme.surfaceVariant else colorScheme.surface)
-                .copy(alpha = ComposerFillAlpha)
+            isFocused.value -> palette.inputSurfaceFocused
+            else -> palette.inputSurface
         },
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "composerContainer"

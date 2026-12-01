@@ -34,6 +34,7 @@ internal fun PeerAvatar(
     theyFavoritedUs: Boolean = false,
     isVerified: Boolean = false,
     isOffline: Boolean = false,
+    size: androidx.compose.ui.unit.Dp = 42.dp,
     badge: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -42,18 +43,22 @@ internal fun PeerAvatar(
     val verifiedTint = if (isOffline) colorScheme.onSurfaceVariant else colorScheme.primary
 
     Box(
-        modifier = modifier.size(42.dp),
+        modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(size - 4.dp)
                 .background(color.copy(alpha = 0.16f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = name.trim().firstOrNull()?.uppercase() ?: "#",
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = (if (size >= 48.dp) {
+                    MaterialTheme.typography.titleLarge
+                } else {
+                    MaterialTheme.typography.titleMedium
+                }).copy(
                     fontFamily = BitchatFontFamily,
                     fontWeight = FontWeight.SemiBold
                 ),

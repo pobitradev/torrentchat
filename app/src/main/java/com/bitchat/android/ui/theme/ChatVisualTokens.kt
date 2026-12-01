@@ -22,9 +22,9 @@ internal val BitchatFontFamily: FontFamily = FontFamily.Default
 
 /** Exact typography, spacing, and opacity values exported for the chat transcript. */
 internal object ChatVisualTokens {
-    val MessageBodyFontSize: TextUnit = 15.sp
-    val MessageBodyLineHeight: TextUnit = 21.sp
-    val SenderFontSize: TextUnit = 14.sp
+    val MessageBodyFontSize: TextUnit = 16.sp
+    val MessageBodyLineHeight: TextUnit = 23.sp
+    val SenderFontSize: TextUnit = 13.sp
     val SenderLineHeight: TextUnit = 16.sp
     val SystemActionFontSize: TextUnit = 12.sp
     val SystemActionLineHeight: TextUnit = 16.sp
@@ -37,7 +37,7 @@ internal object ChatVisualTokens {
     // MARK: - Bubble geometry (ChatUiMode.Bubbles)
 
     /** Rounded corner on the three "free" corners of a message bubble. */
-    val BubbleCornerRadius: Dp = 16.dp
+    val BubbleCornerRadius: Dp = 18.dp
 
     /** Tightened corner on the speaker's own side, giving the bubble a subtle tail. */
     val BubbleTailRadius: Dp = 4.dp

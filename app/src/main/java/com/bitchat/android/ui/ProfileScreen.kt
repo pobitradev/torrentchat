@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -45,7 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitchat.android.R
 import com.bitchat.android.ui.debug.DebugPreferenceManager
@@ -119,51 +119,87 @@ fun ProfileScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Identity block: avatar, name, @handle — the Keet profile shape.
+        // v0.5: the avatar grows and gains the soft brand ring, the name steps
+        // up to headline size, and the live network status becomes a pill
+        // under the handle — readable at a glance, before any card.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(top = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(76.dp)
-                    .background(colorScheme.primary, CircleShape),
+                    .size(102.dp)
+                    .background(colorScheme.primary.copy(alpha = 0.13f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                if (isAnonDefault) {
-                    RingsGlyph(color = Color.White, modifier = Modifier.size(40.dp))
-                } else {
-                    Text(
-                        text = nickname.trim().firstOrNull()?.uppercase() ?: "?",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .background(colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isAnonDefault) {
+                        RingsGlyph(color = Color.White, modifier = Modifier.size(44.dp))
+                    } else {
+                        Text(
+                            text = nickname.trim().firstOrNull()?.uppercase() ?: "?",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = if (isAnonDefault) {
                     stringResource(R.string.bitseed_profile_set_name)
                 } else {
                     nickname
                 },
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
             )
             if (!isAnonDefault) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "@$nickname",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.primary
                 )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Surface(
+                shape = RoundedCornerShape(percent = 50),
+                color = colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .background(
+                                if (statusStable) colorScheme.primary
+                                else colorScheme.onSurfaceVariant,
+                                CircleShape
+                            )
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -196,8 +232,10 @@ fun ProfileScreen(
             }
         }
 
-        // Network status: one honest line from real mesh state; tapping it
-        // opens the Nearby room it describes.
+        // Nearby doorway: the status pill in the header carries the live
+        // line now, so this card is the room's door — its name, the same
+        // honest status as a subtitle, and a chevron. Tapping it opens the
+        // Nearby room it describes.
         ProfileCard(onClick = onOpenNearby) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
@@ -205,24 +243,37 @@ fun ProfileScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
-                        .background(
-                            if (statusStable) colorScheme.primary
-                            else colorScheme.onSurfaceVariant,
-                            CircleShape
-                        )
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 22.sp
+                        .size(40.dp)
+                        .background(colorScheme.surfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_spec_routed),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.bitseed_nearby_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -326,13 +377,14 @@ private fun ProfileCard(
     content: @Composable () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // v0.5: hairline border instead of shadow, matching the home card family.
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         color = colorScheme.surface,
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant),
         content = content
     )
 }
@@ -347,13 +399,14 @@ private fun ToggleRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -379,21 +432,22 @@ private fun ProfileLinkRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         icon()
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
             color = colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            text = "›",
-            color = colorScheme.onSurfaceVariant,
-            fontSize = 22.sp
+        Icon(
+            imageVector = Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = colorScheme.onSurfaceVariant
         )
     }
 }

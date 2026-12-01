@@ -1,5 +1,6 @@
 package com.bitchat.android.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -163,32 +164,40 @@ fun SeederArcCard(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // v0.5: flat premium surface — a hairline border instead of a shadow (shadows
+    // vanish on the near-black background anyway), and a real hierarchy inside:
+    // the arc, then the headline count, then one quiet status line.
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = colorScheme.surface,
-        shadowElevation = 2.dp
+        border = BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             SeederArc(
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(42.dp)
+                    .fillMaxWidth(0.55f)
+                    .height(38.dp)
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = pluralStringResource(
                     R.plurals.bitseed_friends_nearby, nearbyCount, nearbyCount
-                ) + " · " + pluralStringResource(
-                    R.plurals.bitseed_seeding_for_chats, chatCount, chatCount
                 ),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Medium
-                ),
+                style = MaterialTheme.typography.titleLarge,
                 color = colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = pluralStringResource(
+                    R.plurals.bitseed_seeding_for_chats, chatCount, chatCount
+                ).replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
@@ -240,20 +249,29 @@ fun BitSeedSplashHeader(modifier: Modifier = Modifier) {
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            modifier = Modifier.size(76.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = colorScheme.primary,
-            shadowElevation = 3.dp
+        // v0.5: the tile sits in a soft brand-tinted ring, so the mark reads as a
+        // composed logo lockup instead of a lone floating square.
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .background(colorScheme.primary.copy(alpha = 0.13f), CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                RingsGlyph(
-                    color = Color.White,
-                    modifier = Modifier.size(46.dp)
-                )
+            Surface(
+                modifier = Modifier.size(78.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = colorScheme.primary,
+                shadowElevation = 3.dp
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    RingsGlyph(
+                        color = Color.White,
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(18.dp))
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineMedium.copy(
@@ -360,25 +378,44 @@ private fun BottomBarItem(
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Box {
-            icon(tint)
-            if (badgeCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 12.dp, y = (-5).dp)
-                        .background(colorScheme.primary, CircleShape)
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
+        // v0.5: the active destination wears the Material 3 pill indicator —
+        // a soft brand-tinted lozenge behind the glyph — so the current tab is
+        // unmistakable at a glance, not just a greener icon.
+        Box(
+            modifier = Modifier
+                .background(
+                    color = if (selected) {
+                        colorScheme.primaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .padding(horizontal = 18.dp, vertical = 3.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // The badge anchors to the glyph, not the pill: an inner box hugs
+            // the icon so the count sits at its shoulder in both states.
+            Box {
+                icon(tint)
+                if (badgeCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 12.dp, y = (-5).dp)
+                            .background(colorScheme.primary, CircleShape)
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -406,23 +443,31 @@ fun BitSeedEmptyState(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Column(
-        modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+        modifier = modifier.padding(horizontal = 32.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        RingsGlyph(
-            color = colorScheme.primary,
-            modifier = Modifier.size(54.dp)
-        )
-        Spacer(modifier = Modifier.height(14.dp))
+        // v0.5: a designed empty state, not a void with a button — the rings
+        // mark at proper size inside its soft brand ring, a headline that
+        // reads at a glance, and one clear pill CTA.
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .background(colorScheme.primary.copy(alpha = 0.13f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            RingsGlyph(
+                color = colorScheme.primary,
+                modifier = Modifier.size(52.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(18.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
+            style = MaterialTheme.typography.titleLarge,
             color = colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
@@ -430,9 +475,22 @@ fun BitSeedEmptyState(
             textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            androidx.compose.material3.Button(onClick = onAction) {
-                Text(text = actionLabel)
+            Spacer(modifier = Modifier.height(20.dp))
+            androidx.compose.material3.Button(
+                onClick = onAction,
+                modifier = Modifier.height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = colorScheme.primary,
+                    contentColor = Color(0xFF0E2A1A)
+                )
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
             }
         }
     }

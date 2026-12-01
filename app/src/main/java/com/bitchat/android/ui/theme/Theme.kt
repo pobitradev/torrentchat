@@ -22,7 +22,9 @@ import androidx.compose.ui.platform.LocalView
 internal val DarkBitchatColorScheme = darkColorScheme(
     primary = Color(0xFF5BCE81),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF163D1D),
+    // v0.5 premium pass: a richer, deeper green for own bubbles — the old
+    // #163D1D read as muddy black-green at bubble size.
+    primaryContainer = Color(0xFF1D4A2C),
     onPrimaryContainer = Color(0xFFB8F5C1),
     secondary = Color(0xFF0A84FF),
     onSecondary = Color.Black,
@@ -32,14 +34,16 @@ internal val DarkBitchatColorScheme = darkColorScheme(
     onTertiary = Color.Black,
     // BitsMsg v3 night surfaces: neutral charcoal, no green tint. Background is the
     // approved #14161A; cards sit one step lighter so rows read as cards.
+    // v0.5: captions brightened a step and hairlines lifted so dividers and card
+    // borders actually read on the near-black background instead of vanishing.
     background = Color(0xFF14161A),
     onBackground = Color(0xFFF5F5F5),
     surface = Color(0xFF1E2126),
     onSurface = Color(0xFFF5F5F5),
     surfaceVariant = Color(0xFF262A31),
-    onSurfaceVariant = Color(0xFF9BA1A6),
-    outline = Color(0xFF30353D),
-    outlineVariant = Color(0xFF23262D),
+    onSurfaceVariant = Color(0xFFA8B0B8),
+    outline = Color(0xFF363C46),
+    outlineVariant = Color(0xFF2C313A),
     error = Color(0xFFFF453A),
     onError = Color.Black
 )

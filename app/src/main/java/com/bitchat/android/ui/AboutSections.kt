@@ -136,12 +136,15 @@ internal fun SheetIconSectionHeader(
                 tint = colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
+            // v0.5: section titles go neutral — the brand green is the icon's
+            // accent, not the text's. A wall of green headings was the loudest
+            // thing on the home screen; WhatsApp-grade hierarchy is quiet text
+            // with one accent.
             Text(
                 text = title,
-                fontSize = 17.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontFamily = BitchatFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.primary
+                color = colorScheme.onSurface
             )
         }
         if (!subtitle.isNullOrBlank()) {

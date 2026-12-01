@@ -1,5 +1,6 @@
 package com.bitchat.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
@@ -137,7 +139,7 @@ fun ChatsHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BrandLogoTile(
@@ -176,7 +178,7 @@ fun ChatsHomeScreen(
                         nearbyCount = nearbyCount,
                         chatCount = conversations.size + joinedChannels.size,
                         modifier = Modifier.padding(
-                            start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp
+                            start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp
                         )
                     )
                 }
@@ -187,7 +189,7 @@ fun ChatsHomeScreen(
                     NearbyRoomCard(
                         nearbyCount = nearbyCount,
                         onClick = onOpenNearby,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                     )
                 }
 
@@ -195,7 +197,7 @@ fun ChatsHomeScreen(
                     SheetIconSectionHeader(
                         iconRes = R.drawable.ic_spec_envelope,
                         title = stringResource(R.string.conversations),
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
                     )
                 }
 
@@ -274,7 +276,7 @@ fun ChatsHomeScreen(
                                 body = stringResource(R.string.bitseed_empty_chats_body),
                                 actionLabel = stringResource(R.string.bitseed_empty_chats_action),
                                 onAction = onShowVerification,
-                                modifier = Modifier.padding(vertical = 24.dp)
+                                modifier = Modifier.padding(top = 36.dp, bottom = 24.dp)
                             )
                         }
                     }
@@ -515,37 +517,41 @@ fun ChatsHomeScreen(
  * real count of people in it right now.
  */
 @Composable
-private fun NearbyRoomCard(
+internal fun NearbyRoomCard(
     nearbyCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // v0.5: same flat premium card family as the seeder card — hairline border,
+    // no shadow; the lane glyph sits in a soft disc instead of floating bare.
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colorScheme.surface,
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 2.dp
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_spec_routed),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = colorScheme.secondary
+                    modifier = Modifier.size(22.dp),
+                    tint = colorScheme.primary
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.bitseed_nearby_title),
@@ -587,10 +593,11 @@ private fun NearbyRoomCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = "›",
-                color = colorScheme.onSurfaceVariant,
-                fontSize = 22.sp
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = colorScheme.onSurfaceVariant
             )
         }
     }
