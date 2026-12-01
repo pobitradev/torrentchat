@@ -681,4 +681,10 @@
         <item quantity="one">seeding for %d chat</item>
         <item quantity="other">seeding for %d chats</item>
     </plurals>
+    <!-- BitSeedChat v3 layout pass: lane badges and brand affordances -->
+    <string name="bitseed_via_mesh">via Mesh</string>
+    <string name="bitseed_via_nostr">via Nostr</string>
+    <string name="bitseed_via_wifi_direct">via Wi-Fi Direct</string>
+    <string name="bitseed_mesh_channel">Mesh channel</string>
+    <string name="bitseed_add_peer">Add a peer</string>
 </resources>

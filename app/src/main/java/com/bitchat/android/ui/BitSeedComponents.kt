@@ -2,6 +2,7 @@ package com.bitchat.android.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bitchat.android.R
+import com.bitchat.android.core.ui.component.button.BitChatBrandButton
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -67,6 +69,51 @@ fun RingsGlyph(
             center = Offset(size.width / 2f + offsetX, centerY),
             style = Stroke(width = strokeWidth)
         )
+    }
+}
+
+/**
+ * The brand logo tile from the approved chats screen: the interlocked rings in
+ * white on a rounded brand-green square — the launcher icon, in miniature.
+ *
+ * When click handlers are supplied the tile keeps the brand mark's established
+ * behaviour exactly: a single tap opens App Info and a triple tap starts the
+ * panic wipe confirmation (both handled by [BitChatBrandButton]). With no
+ * handlers it renders as a static mark, for headers that are not interactive.
+ */
+@Composable
+fun BrandLogoTile(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onTripleClick: (() -> Unit)? = null,
+    contentDescription: String? = null
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier.size(44.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier.size(38.dp),
+            shape = RoundedCornerShape(11.dp),
+            color = colorScheme.primary,
+            shadowElevation = 2.dp
+        ) {}
+        if (onClick != null && onTripleClick != null) {
+            BitChatBrandButton(
+                onClick = onClick,
+                onTripleClick = onTripleClick,
+                contentDescription = contentDescription ?: "",
+                tint = Color.White,
+                iconSize = 24.dp,
+                modifier = Modifier.size(44.dp)
+            )
+        } else {
+            RingsGlyph(
+                color = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 
