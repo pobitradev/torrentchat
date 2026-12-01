@@ -1,6 +1,8 @@
 package com.bitchat.android.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,9 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -260,6 +268,125 @@ fun BitSeedSplashHeader(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Top-level destinations of the app shell. The flow follows Keet's pattern:
+ * the app opens on [Chats], the public mesh room lives under [Nearby] (opened
+ * from the Chats home, not a tab), and identity/settings live under [Profile].
+ */
+enum class HomeDestination { Chats, Nearby, Profile }
+
+/** Height of [BitsMsgBottomBar]; the shell pads its content by this much. */
+val BitsMsgBottomBarHeight = 64.dp
+
+/**
+ * The shell's bottom bar: Chats and Profile, Keet-style — two destinations, no
+ * clutter. The public mesh room is deliberately not a tab; it is a room you
+ * enter from the Chats home, like a conversation. The Chats item carries the
+ * total unread count (private chats + channels) as a brand-green badge.
+ */
+@Composable
+fun BitsMsgBottomBar(
+    selected: HomeDestination,
+    chatsBadgeCount: Int,
+    onSelect: (HomeDestination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colorScheme.surface,
+        shadowElevation = 8.dp
+    ) {
+        Column {
+            HorizontalDivider(color = colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BitsMsgBottomBarHeight)
+                    .padding(horizontal = 32.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BottomBarItem(
+                    label = stringResource(R.string.bitseed_tab_chats),
+                    selected = selected == HomeDestination.Chats,
+                    badgeCount = chatsBadgeCount,
+                    onClick = { onSelect(HomeDestination.Chats) },
+                    modifier = Modifier.weight(1f)
+                ) { tint ->
+                    Icon(
+                        painter = painterResource(R.drawable.ic_spec_chat_bubbles),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = tint
+                    )
+                }
+                BottomBarItem(
+                    label = stringResource(R.string.bitseed_tab_profile),
+                    selected = selected == HomeDestination.Profile,
+                    badgeCount = 0,
+                    onClick = { onSelect(HomeDestination.Profile) },
+                    modifier = Modifier.weight(1f)
+                ) { tint ->
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = tint
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBarItem(
+    label: String,
+    selected: Boolean,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (Color) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val tint = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box {
+            icon(tint)
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 12.dp, y = (-5).dp)
+                        .background(colorScheme.primary, CircleShape)
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
 }

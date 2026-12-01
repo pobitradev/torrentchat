@@ -7,7 +7,9 @@ import com.bitchat.android.ui.theme.BitchatFontFamily
 // [Goose] Installing FileShareDispatcher handler in ChatScreen to forward file sends to ViewModel
 
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,8 +28,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -112,6 +117,21 @@ fun ChatScreen(viewModel: ChatViewModel) {
 
     // Get location channel info for timeline switching
     val selectedLocationChannel by viewModel.selectedLocationChannel.collectAsStateWithLifecycle()
+
+    // BitsMsg app shell (Keet-pattern flow): the app opens on the Chats home;
+    // the public mesh timeline is the Nearby room, entered from home; Profile
+    // carries identity and settings. A channel (mesh or location) always takes
+    // the full screen, like a conversation, and hides the bottom bar.
+    var homeDestination by remember { mutableStateOf(HomeDestination.Chats) }
+    val locationChannelSelected = selectedLocationChannel is ChannelID.Location
+    val nearbyActive = homeDestination == HomeDestination.Nearby &&
+        currentChannel == null && !locationChannelSelected
+    val showTimeline = currentChannel != null || locationChannelSelected || nearbyActive
+    val showBottomBar = !showTimeline
+
+    BackHandler(enabled = nearbyActive) {
+        homeDestination = HomeDestination.Chats
+    }
     val context = LocalContext.current
     val locationManager = remember { LocationChannelManager.getInstance(context) }
     val nearbyNotesController = remember { NearbyNotesController.shared }
@@ -261,8 +281,11 @@ fun ChatScreen(viewModel: ChatViewModel) {
         // BitsMsg v3 headers: the main timeline carries the brand + profile
         // header; a channel carries the shorter conversation header. The list
         // padding below reserves whichever one is on screen.
-        val headerHeight =
-            if (currentChannel != null) ConversationHeaderHeight else MainHeaderHeight
+        val headerHeight = when {
+            currentChannel != null -> ConversationHeaderHeight
+            nearbyActive -> ConversationHeaderHeight
+            else -> MainHeaderHeight
+        }
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
         // Both bars are translucent and the conversation scrolls underneath them, so their
@@ -288,8 +311,34 @@ fun ChatScreen(viewModel: ChatViewModel) {
                         Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                     }
                 )
+                .then(
+                    if (showBottomBar) {
+                        Modifier.padding(bottom = BitsMsgBottomBarHeight)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
           Box(modifier = Modifier.weight(1f)) {
+            if (!showTimeline && homeDestination == HomeDestination.Chats) {
+                // The Chats home — the app's face (approved v3 mockup, Keet flow).
+                ChatsHomeScreen(
+                    viewModel = viewModel,
+                    onOpenNearby = { homeDestination = HomeDestination.Nearby },
+                    onShowAppInfo = { viewModel.showAppInfo() },
+                    onPanicClear = { showPanicConfirmation = true },
+                    onShowVerification = { viewModel.showVerificationSheet() }
+                )
+            } else if (!showTimeline) {
+                // The Profile screen — identity, status, plain-language toggles.
+                ProfileScreen(
+                    viewModel = viewModel,
+                    onShowAppInfo = { viewModel.showAppInfo() },
+                    onShowVerification = { viewModel.showVerificationSheet() },
+                    onOpenLocationChannels = { showLocationChannelsSheet = true },
+                    onOpenNearby = { homeDestination = HomeDestination.Nearby }
+                )
+            } else {
             // Messages area - takes up available space, will compress when keyboard appears
             // Nearby-notes strip and the reveal hint both live in this Box alongside the
             // list, rather than in a Column above it, because the conversation has to scroll
@@ -484,11 +533,24 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 colorScheme = colorScheme,
                 showMediaButtons = showMediaButtons
             )
+            }
           }
         }
 
-        // Floating header - positioned absolutely at top, ignores keyboard
-        ChatFloatingHeader(
+        // Floating header - positioned absolutely at top, ignores keyboard.
+        // Only conversation surfaces carry one; the Chats home and the Profile
+        // screen render their own headers in flow.
+        if (showTimeline) {
+            if (nearbyActive) {
+                NearbyFloatingHeader(
+                    viewModel = viewModel,
+                    colorScheme = colorScheme,
+                    onBackToChats = { homeDestination = HomeDestination.Chats },
+                    onSidebarToggle = { viewModel.showMeshPeerList() },
+                    onLocationChannelsClick = { showLocationChannelsSheet = true }
+                )
+            } else {
+                ChatFloatingHeader(
             selectedPrivatePeer = null,
             currentChannel = currentChannel,
             nickname = nickname,
@@ -498,11 +560,24 @@ fun ChatScreen(viewModel: ChatViewModel) {
             onShowAppInfo = { viewModel.showAppInfo() },
             onPanicClear = { showPanicConfirmation = true },
             onLocationChannelsClick = { showLocationChannelsSheet = true },
-            onLocationNotesClick = {
-                nearbyNotesController.reveal()
-                showLocationNotesSheet = true
+                onLocationNotesClick = {
+                    nearbyNotesController.reveal()
+                    showLocationNotesSheet = true
+                }
+                )
             }
-        )
+        }
+
+        // App-shell bottom bar (Chats / Profile) — hidden inside conversations.
+        if (showBottomBar) {
+            BitsMsgBottomBar(
+                selected = homeDestination,
+                chatsBadgeCount = hasUnreadPrivateMessages.values.sum() +
+                    hasUnreadChannels.values.sum(),
+                onSelect = { homeDestination = it },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
 
         // Scroll-to-bottom floating button
         AnimatedVisibility(
@@ -861,6 +936,105 @@ private fun ChatFloatingHeader(
                 onLocationNotesClick()
             }
         )
+    }
+}
+
+/**
+ * Header for the Nearby room: the public mesh timeline reframed as a place
+ * you visit, not the app's home. Back returns to the Chats home; the lane
+ * badge keeps the transparency promise (this room travels via Mesh); the
+ * peer counter and the globe keep their established targets (the network
+ * sheet and the location channels sheet).
+ */
+@Composable
+private fun NearbyFloatingHeader(
+    viewModel: ChatViewModel,
+    colorScheme: ColorScheme,
+    onBackToChats: () -> Unit,
+    onSidebarToggle: () -> Unit,
+    onLocationChannelsClick: () -> Unit
+) {
+    val connectedPeers by viewModel.connectedPeers.collectAsStateWithLifecycle()
+    val joinedChannels by viewModel.joinedChannels.collectAsStateWithLifecycle()
+    val hasUnreadChannels by viewModel.unreadChannelMessages.collectAsStateWithLifecycle()
+    val isConnected by viewModel.isConnected.collectAsStateWithLifecycle()
+    val selectedLocationChannel by viewModel.selectedLocationChannel.collectAsStateWithLifecycle()
+    val geohashPeople by viewModel.geohashPeople.collectAsStateWithLifecycle()
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .zIndex(1f)
+            .background(
+                Brush.verticalGradient(
+                    0f to colorScheme.background,
+                    HeaderOpaqueStop to colorScheme.background,
+                    1f to colorScheme.background.copy(alpha = BarBackgroundAlpha)
+                )
+            )
+            .windowInsetsPadding(WindowInsets.statusBars)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ConversationHeaderHeight)
+                .padding(start = 4.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBackToChats) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.bitseed_back),
+                    tint = colorScheme.onSurface
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.bitseed_nearby_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_spec_routed),
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = colorScheme.primary
+                    )
+                    Text(
+                        text = stringResource(R.string.bitseed_via_mesh),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = 12.sp,
+                        color = colorScheme.primary,
+                        maxLines = 1
+                    )
+                }
+            }
+            PeerCounter(
+                connectedPeers = connectedPeers.filter { it != viewModel.myPeerID },
+                joinedChannels = joinedChannels,
+                hasUnreadChannels = hasUnreadChannels,
+                isConnected = isConnected,
+                selectedLocationChannel = selectedLocationChannel,
+                geohashPeople = geohashPeople,
+                onClick = onSidebarToggle
+            )
+            IconButton(onClick = onLocationChannelsClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_spec_globe),
+                    contentDescription = stringResource(R.string.cd_open_location_channels),
+                    modifier = Modifier.size(19.dp),
+                    tint = colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

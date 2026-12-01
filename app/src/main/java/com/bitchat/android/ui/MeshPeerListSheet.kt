@@ -597,10 +597,10 @@ fun MeshPeerListSheet(
 
 /** Icon size for trailing actions on peer rows (matches settings glyph scale). */
 private val PeerRowIconSize = 22.dp
-private const val CONVERSATION_SEARCH_THRESHOLD = 8
+internal const val CONVERSATION_SEARCH_THRESHOLD = 8
 
 @Composable
-private fun ChannelRow(
+internal fun ChannelRow(
     channel: String,
     isSelected: Boolean,
     unreadCount: Int,
@@ -938,7 +938,7 @@ fun PeopleSection(
 }
 
 @Composable
-private fun ConversationSectionStatus(
+internal fun ConversationSectionStatus(
     icon: @Composable () -> Unit,
     text: String
 ) {
@@ -968,7 +968,7 @@ private fun ConversationSectionStatus(
 }
 
 @Composable
-private fun ConversationGroupLabel(text: String) {
+internal fun ConversationGroupLabel(text: String) {
     Text(
         text = text,
         modifier = Modifier
@@ -985,7 +985,7 @@ private fun ConversationGroupLabel(text: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ConversationSwipeItem(
+internal fun ConversationSwipeItem(
     conversation: ConversationSummary,
     directPeerIdentityIDs: Set<String>,
     wifiAwareIdentityIDs: Set<String>,
