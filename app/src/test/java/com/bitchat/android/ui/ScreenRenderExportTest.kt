@@ -74,8 +74,48 @@ class ScreenRenderExportTest {
             "build/reports/tests/bitsmsg-screens"
         )
 
-    private fun capture(name: String, results: MutableList<String>) {
+    // Round 11 — condition-gated capture. The fixed 500 ms pump in capture()
+    // raced the state-driven recomposition: run 46664778310 drew the PREVIOUS
+    // screen for captures 02 and 04 (md5 proved 01==02 and 03==04), even
+    // though the whole test took only 4.1 s — waitForIdle() returns while the
+    // switch is still in flight, because it can only wait for work that is
+    // already scheduled, not for a recomposition whose state-change
+    // notification has not been processed yet. So before drawing, wait until
+    // the new screen's unique text is present in the COMMITTED semantics
+    // tree; that presence proves the new screen composed. Each probe
+    // synchronizes (fetchSemanticsNodes -> waitForIdle), which drains the
+    // paused main looper and forces a measure/layout pass, so the loop drives
+    // the pending recomposition instead of hoping a fixed delay suffices.
+    // A probe that throws (e.g. AppNotIdleException from the infinite
+    // connection-glow animation) counts as "not yet", never as found.
+    // Bounded: 50 rounds x (probe + 100 ms clock + 100 ms looper pump).
+    private fun awaitMarker(marker: String): Boolean {
+        repeat(50) {
+            val found = try {
+                compose.onAllNodesWithText(marker, substring = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            } catch (_: Throwable) {
+                false
+            }
+            if (found) return true
+            try {
+                compose.mainClock.advanceTimeBy(100)
+            } catch (_: Throwable) {
+                // The looper pump below still makes progress.
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
+        }
+        return false
+    }
+
+    private fun capture(name: String, marker: String, results: MutableList<String>) {
         try {
+            // Gate first: draw only after the new screen has actually
+            // composed (see awaitMarker). The settle pump below still runs
+            // afterwards so the layout traversal finishes before the draw.
+            val markerFound = awaitMarker(marker)
+
             // Advance the frozen test clock so the newly shown screen
             // settles one frame in before capturing.
             compose.mainClock.advanceTimeBy(500)
@@ -121,16 +161,23 @@ class ScreenRenderExportTest {
             file.outputStream().use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
             }
-            results += "$name.png OK (${bitmap.width}x${bitmap.height})"
+            if (markerFound) {
+                results += "$name.png OK (${bitmap.width}x${bitmap.height})"
+            } else {
+                // The PNG is still written as evidence, but it is NOT
+                // claimed OK: without the marker the draw may show the
+                // previous screen (the round-10 failure mode).
+                results += "$name.png FAILED marker missing: '$marker'"
+            }
         } catch (t: Throwable) {
             results += "$name.png FAILED ${t.javaClass.simpleName}: ${t.message}"
         }
     }
 
-    private fun showScreen(index: Int, name: String, results: MutableList<String>) {
+    private fun showScreen(index: Int, name: String, marker: String, results: MutableList<String>) {
         try {
             screen = index
-            capture(name, results)
+            capture(name, marker, results)
         } catch (t: Throwable) {
             results += "$name.png FAILED ${t.javaClass.simpleName}: ${t.message}"
         }
@@ -210,19 +257,33 @@ class ScreenRenderExportTest {
             }
         }
 
-        showScreen(0, "01-welcome", results)
+        // One marker per screen: a plain Text string that exists ONLY on
+        // that screen, so its presence in the committed semantics tree proves
+        // the switch took effect before the draw. All verified in the
+        // production sources at 4f713824 (values in bitseed_strings.xml /
+        // strings.xml) and checked absent from the previous screen:
+        // 01 "What should people call you?" (NicknameSetupScreen title)
+        // 02 "Open room" (ChatsHomeScreen nearby-card body; "BitsMsg" would
+        //    NOT work — the welcome splash header shows it too)
+        // 03 "Set your name" (ProfileScreen header, anon-default nickname)
+        // 04 "Nobody nearby yet" (ChatScreen empty-timeline title; fresh
+        //    view model has no messages)
+        // 05 "seeding for 5 chats" (SeederArcCard with the passed counts;
+        //    "Chats"/"Profile" would NOT work — ChatScreen renders the
+        //    bottom bar too)
+        showScreen(0, "01-welcome", "What should people call you?", results)
 
         if (viewModel != null) {
-            showScreen(1, "02-chats-home", results)
-            showScreen(2, "03-profile", results)
-            showScreen(3, "04-app-shell", results)
+            showScreen(1, "02-chats-home", "Open room", results)
+            showScreen(2, "03-profile", "Set your name", results)
+            showScreen(3, "04-app-shell", "Nobody nearby yet", results)
         } else {
             results += "02-chats-home.png SKIPPED (no view model)"
             results += "03-profile.png SKIPPED (no view model)"
             results += "04-app-shell.png SKIPPED (no view model)"
         }
 
-        showScreen(4, "05-shell-components", results)
+        showScreen(4, "05-shell-components", "seeding for 5 chats", results)
 
         File(outDir, "index.txt").writeText(results.joinToString("\n"))
     }
