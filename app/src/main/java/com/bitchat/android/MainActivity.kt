@@ -39,6 +39,7 @@ import com.bitchat.android.onboarding.LocationStatus
 import com.bitchat.android.onboarding.LocationStatusManager
 import com.bitchat.android.onboarding.OnboardingCoordinator
 import com.bitchat.android.onboarding.OnboardingState
+import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.onboarding.PermissionExplanationScreen
 import com.bitchat.android.onboarding.PermissionManager
 import com.bitchat.android.ui.ChatScreen
@@ -238,6 +239,19 @@ class MainActivity : OrientationAwareActivity() {
         }
 
         when (onboardingState) {
+            OnboardingState.NICKNAME_SETUP -> {
+                val currentNickname by chatViewModel.nickname.collectAsState()
+                NicknameSetupScreen(
+                    modifier = modifier,
+                    currentNickname = currentNickname,
+                    onStart = { name ->
+                        chatViewModel.setNickname(name)
+                        markWelcomeDone()
+                        proceedWithPermissionCheck()
+                    }
+                )
+            }
+
             OnboardingState.PERMISSION_REQUESTING -> {
                 InitializingScreen(modifier)
             }
@@ -428,14 +442,29 @@ class MainActivity : OrientationAwareActivity() {
         }
     }
     
+    // BitSeedChat v3 welcome step: shown once, on first launch, before permissions.
+    private fun isWelcomeDone(): Boolean =
+        getSharedPreferences("bitseed_onboarding", MODE_PRIVATE)
+            .getBoolean("welcome_done", false)
+
+    private fun markWelcomeDone() {
+        getSharedPreferences("bitseed_onboarding", MODE_PRIVATE)
+            .edit()
+            .putBoolean("welcome_done", true)
+            .apply()
+    }
+
     /**
-     * Proceed with permission checking 
+     * Proceed with permission checking
      */
     private fun proceedWithPermissionCheck() {
         lifecycleScope.launch {
             delay(200) // Small delay for smooth transition
 
-            if (permissionManager.isFirstTimeLaunch()) {
+            if (permissionManager.isFirstTimeLaunch() && !isWelcomeDone()) {
+                // BitSeedChat v3 front door: pick a name before anything else.
+                mainViewModel.updateOnboardingState(OnboardingState.NICKNAME_SETUP)
+            } else if (permissionManager.isFirstTimeLaunch()) {
                 mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)
             } else if (permissionManager.getUnrequestedOptionalPermissions().isNotEmpty()) {
                 mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)

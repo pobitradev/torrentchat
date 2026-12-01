@@ -219,3 +219,94 @@ fun NoServerPill(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Brand splash header for onboarding: the launcher tile at hero size over the
+ * wordmark and the one-line promise. Replaces the upstream "app name in green"
+ * headline that opened every BitChat setup screen.
+ */
+@Composable
+fun BitSeedSplashHeader(modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            modifier = Modifier.size(76.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = colorScheme.primary,
+            shadowElevation = 3.dp
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                RingsGlyph(
+                    color = Color.White,
+                    modifier = Modifier.size(46.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.about_tagline),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * The one designed empty state for v3 lists: rings glyph, one line of truth,
+ * one optional action. Replaces the bare empty BitChat screens a new user
+ * used to stare at.
+ */
+@Composable
+fun BitSeedEmptyState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        RingsGlyph(
+            color = colorScheme.primary,
+            modifier = Modifier.size(54.dp)
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            androidx.compose.material3.Button(onClick = onAction) {
+                Text(text = actionLabel)
+            }
+        }
+    }
+}

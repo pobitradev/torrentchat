@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import com.bitchat.android.ui.BitSeedSplashHeader
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 
@@ -69,7 +70,7 @@ fun BackgroundLocationPermissionScreen(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                    color = colorScheme.surface,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
@@ -116,7 +117,7 @@ fun BackgroundLocationPermissionScreen(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                    color = colorScheme.surface,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
@@ -226,15 +227,7 @@ private fun HeaderSection(colorScheme: ColorScheme) {
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontFamily = BitchatFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp
-            ),
-            color = colorScheme.onBackground
-        )
+        BitSeedSplashHeader()
 
         Text(
             text = stringResource(R.string.background_location_required_subtitle),

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitchat.android.ui.BitSeedSplashHeader
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 
@@ -102,15 +103,7 @@ private fun BatteryOptimizationEnabledContent(
                     .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = BitchatFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 32.sp
-                    ),
-                    color = colorScheme.onBackground
-                )
+                    BitSeedSplashHeader()
 
                     Text(
                         text = stringResource(R.string.battery_optimization_detected_title),
@@ -123,7 +116,7 @@ private fun BatteryOptimizationEnabledContent(
             // Battery optimization info section
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                color = colorScheme.surface,
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(
@@ -163,7 +156,7 @@ private fun BatteryOptimizationEnabledContent(
             // Benefits section
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                color = colorScheme.surface,
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(
@@ -281,15 +274,7 @@ private fun BatteryOptimizationCheckingContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = BitchatFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ),
-                color = colorScheme.onBackground
-            )
+            BitSeedSplashHeader()
 
                 Text(
                     text = stringResource(R.string.battery_optimization_disabled_title),
@@ -344,15 +329,7 @@ private fun BatteryOptimizationNotSupportedContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = BitchatFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
-                ),
-                color = colorScheme.onBackground
-            )
+            BitSeedSplashHeader()
 
             Text(
                 text = stringResource(R.string.battery_optimization_not_required),

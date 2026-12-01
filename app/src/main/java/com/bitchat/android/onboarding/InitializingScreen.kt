@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import com.bitchat.android.ui.BitSeedSplashHeader
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.R
 
@@ -60,15 +61,7 @@ fun InitializingScreen(modifier: Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // App title
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = BitchatFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.primary
-                ),
-                textAlign = TextAlign.Center
-            )
+            BitSeedSplashHeader()
 
             // Loading indicator
             Box(
@@ -115,7 +108,7 @@ fun InitializingScreen(modifier: Modifier) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    containerColor = colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -168,16 +161,17 @@ fun InitializationErrorScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Error indicator
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFEBEE)
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                color = colorScheme.errorContainer
             ) {
-                Text(
-                    text = stringResource(R.string.warning_emoji),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.padding(16.dp)
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = colorScheme.error,
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .size(32.dp)
                 )
             }
 
