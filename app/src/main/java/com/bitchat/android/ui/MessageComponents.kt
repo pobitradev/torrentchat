@@ -1,11 +1,5 @@
 package com.bitchat.android.ui
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.animation.animateColorAsState
@@ -18,9 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +24,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,10 +34,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,11 +60,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -93,7 +82,6 @@ import com.bitchat.android.spam.SpamVerdict
 import com.bitchat.android.ui.media.FileMessageItem
 import com.bitchat.android.ui.theme.BASE_FONT_SIZE
 import com.bitchat.android.ui.theme.BitchatMotion
-import com.bitchat.android.ui.theme.ChatUiModeManager
 import com.bitchat.android.ui.theme.ChatVisualTokens
 import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.ui.theme.MessageBodyTextStyle
@@ -252,9 +240,9 @@ fun MessagesList(
     val resolvedMentionPeerIdentities = mentionPeerIdentities
         ?: rememberMentionPeerIdentities(messages, conversationKey = conversationKey)
 
-    // Collected once here so individual rows never subscribe to the preference flow; a mode
-    // switch simply recomposes the list against the new layout.
-    val bubbles by ChatUiModeManager.modeFlow.collectAsState()
+    // BitSeedChat v3 always renders the transcript as bubbles. The BitChat Matrix/terminal
+    // mode is gone, so there is no mode preference left to collect here.
+    val bubbles = true
     // Spam let through by the debug bypass; empty unless that debug setting is on.
     val spamFlags by SpamFilter.shared.flagged.collectAsState()
 
@@ -390,7 +378,7 @@ fun MessagesList(
                 meshService = meshService,
                 mentionPeerIdentities = resolvedMentionPeerIdentities,
                 showSender = !isGrouped,
-                bubbles = bubbles.isBubbles,
+                bubbles = bubbles,
                 spamVerdict = spamFlags[message.id],
                 topSpacing = MessageGrouping.topSpacingFor(
                     isGrouped = isGrouped,
@@ -713,7 +701,7 @@ private fun SpamVerdict.debugLabel(): String = when (this) {
                         Text(
                             text = stringResource(R.string.file_unavailable),
                             fontFamily = BitchatFontFamily,
-                            color = palette.textTertiary
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -722,53 +710,52 @@ private fun SpamVerdict.debugLabel(): String = when (this) {
         return
     }
 
-    val cashuTokens = remember(message.content) {
-        CashuTokenDecoder.extractTokens(message.content)
-    }
-    if (cashuTokens.isNotEmpty() && message.sender != "system") {
-        CashuMessageContent(
-            message = message,
-            tokens = cashuTokens,
-            currentUserNickname = currentUserNickname,
-            meshService = meshService,
-            colorScheme = colorScheme,
-            timeFormatter = timeFormatter,
-            bubbles = bubbles,
-            onNicknameClick = onNicknameClick,
-            onMessageLongPress = onMessageLongPress,
-            modifier = modifier
-        )
-        return
-    }
+    // Cashu tokens render as ordinary text messages in BitSeedChat: the BitChat payment
+    // chip UI is hidden. Token parsing/redemption logic (CashuTokenDecoder, commands)
+    // is untouched — only this presentation branch is gone.
 
     if (message.sender == "system") {
-        // Background narration: `// Tor started. Routing all chats…`
-        val annotatedText = remember(message, colorScheme.onSurface) {
+        // System / action events render as a centred quiet pill (the same treatment as
+        // the NoServerPill privacy chip) instead of a BitChat system line.
+        val annotatedText = remember(message, colorScheme.onSurfaceVariant) {
             formatSystemMessage(
                 message = message,
-                contentColor = colorScheme.onSurface,
+                contentColor = colorScheme.onSurfaceVariant,
                 timeFormatter = timeFormatter
             )
         }
 
         val haptic = LocalHapticFeedback.current
-        Text(
-            text = annotatedText,
-            modifier = modifier.pointerInput(message) {
-                detectTapGestures(
-                    onLongPress = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onMessageLongPress?.invoke(message)
-                    }
+        Box(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(percent = 50),
+                color = colorScheme.surfaceVariant,
+                shadowElevation = 1.dp,
+                modifier = Modifier.pointerInput(message) {
+                    detectTapGestures(
+                        onLongPress = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onMessageLongPress?.invoke(message)
+                        }
+                    )
+                }
+            ) {
+                Text(
+                    text = annotatedText,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    fontFamily = BitchatFontFamily,
+                    softWrap = true,
+                    overflow = TextOverflow.Visible,
+                    textAlign = TextAlign.Center,
+                    style = ChatVisualTokens.SystemActionStyle.copy(
+                        color = colorScheme.onSurfaceVariant,
+                    )
                 )
-            },
-            fontFamily = BitchatFontFamily,
-            softWrap = true,
-            overflow = TextOverflow.Visible,
-            style = ChatVisualTokens.SystemActionStyle.copy(
-                color = colorScheme.onSurface.copy(alpha = ChatVisualTokens.MutedTextAlpha),
-            )
-        )
+            }
+        }
     } else {
         TextMessageLayout(
             message = message,
@@ -816,7 +803,6 @@ internal fun TextMessageLayout(
     }
     val isSelf = message.isFromSelf(currentUserNickname, myPeerId)
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val handleLongPress: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onMessageLongPress?.invoke(message)
@@ -844,80 +830,24 @@ internal fun TextMessageLayout(
             linkColor = colorScheme.secondary,
             mentionPeerIdentities = mentionPeerIdentities,
             timeFormatter = timeFormatter,
-            includeTimestamp = !bubbles || !isSelf,
+            includeTimestamp = !isSelf,
         )
     }
 
-    if (bubbles) {
-        BubbleTextMessageLayout(
-            message = message,
-            senderText = senderText,
-            bodyText = bodyText,
-            isSelf = isSelf,
-            showSender = showSender,
-            timeFormatter = timeFormatter,
-            onNicknameClick = onNicknameClick,
-            onLongPress = handleLongPress,
-            modifier = modifier,
-        )
-        return
-    }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(MessageGrouping.SENDER_TO_BODY_SPACING),
-    ) {
-        if (showSender) {
-            AnnotatedClickableText(
-                text = senderText,
-                annotationTags = listOf("nickname_click"),
-                onAnnotationClick = { tag, item ->
-                    if (tag == "nickname_click" && !isSelf && onNicknameClick != null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onNicknameClick.invoke(item)
-                        true
-                    } else {
-                        false
-                    }
-                },
-                onLongPress = handleLongPress,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = MessageGrouping.SENDER_TOP_PADDING),
-                fontFamily = BitchatFontFamily,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                style = MessageSenderTextStyle,
-            )
-        }
-
-        AnnotatedClickableText(
-            text = bodyText,
-            annotationTags = listOf("geohash_click", "url_click"),
-            onAnnotationClick = { tag, item ->
-                when (tag) {
-                    "geohash_click" -> {
-                        navigateToGeohash(context, item)
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        true
-                    }
-
-                    "url_click" -> {
-                        openMessageUrl(context, item)
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        true
-                    }
-
-                    else -> false
-                }
-            },
-            onLongPress = handleLongPress,
-            fontFamily = BitchatFontFamily,
-            softWrap = true,
-            overflow = TextOverflow.Visible,
-            style = MessageBodyTextStyle.copy(color = colorScheme.onSurface),
-        )
-    }
+    // BitSeedChat v3: the transcript always renders bubbles. The BitChat Matrix/terminal
+    // layout that used to branch on `bubbles` here is removed; the parameter is kept for
+    // call-site compatibility and is always true from MessagesList.
+    BubbleTextMessageLayout(
+        message = message,
+        senderText = senderText,
+        bodyText = bodyText,
+        isSelf = isSelf,
+        showSender = showSender,
+        timeFormatter = timeFormatter,
+        onNicknameClick = onNicknameClick,
+        onLongPress = handleLongPress,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -925,10 +855,11 @@ internal fun TextMessageLayout(
  * messages on the right and everyone else on the left, with the corner on the speaker's side
  * tightened into a subtle tail.
  *
- * BitSeedChat v3 shells: own bubbles carry the brand-green tint from the palette, other
- * speakers get a plain card surface with a soft shadow. The author's stable peer colour
- * survives only in the `@name` label inside the bubble, so the speaker stays identifiable
- * at a glance. Body text keeps the standard `onSurface` tone.
+ * BitSeedChat v3 shells: exactly two fills — own bubbles use the theme's primaryContainer
+ * (pale brand green), incoming bubbles use the plain card surface. There is no per-author
+ * colour wash and no border; the author's stable peer colour survives only in the `@name`
+ * label inside the bubble, shown only in channel/group context. Body text keeps the
+ * standard `onSurface` tone.
  */
 @Composable
 private fun BubbleTextMessageLayout(
@@ -942,16 +873,11 @@ private fun BubbleTextMessageLayout(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
 
-    // BitSeedChat v3 bubble shells: own messages get the brand-green tint, everyone
-    // else gets a plain card surface — the author's identity colour now lives only
-    // in their name label inside the bubble, as in the approved mockups.
-    val bubbleBackground = if (isSelf) palette.ownBubble else colorScheme.surface
-    val bubbleBorder = if (isSelf) palette.ownBubble else colorScheme.outlineVariant
+    val bubbleBackground = if (isSelf) colorScheme.primaryContainer else colorScheme.surface
 
     val corner = ChatVisualTokens.BubbleCornerRadius
     val tail = ChatVisualTokens.BubbleTailRadius
@@ -1004,11 +930,6 @@ private fun BubbleTextMessageLayout(
                     .align(if (isSelf) Alignment.CenterEnd else Alignment.CenterStart)
                     .widthIn(max = maxBubbleWidth)
                     .shadow(2.dp, bubbleShape)
-                    .border(
-                        width = 1.dp,
-                        color = bubbleBorder,
-                        shape = bubbleShape
-                    )
                     .background(
                         color = bubbleBackground,
                         shape = bubbleShape
@@ -1021,8 +942,9 @@ private fun BubbleTextMessageLayout(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     // The sender's name heads the first bubble of their run, like classic group
                     // messengers, instead of floating above it. Own bubbles never show a name —
-                    // the end side is attribution enough. Continuation bubbles skip it too.
-                    if (showSender && !isSelf) {
+                    // the end side is attribution enough. Continuation bubbles skip it too, and
+                    // 1:1 private chats skip it entirely: names belong to channel/group context.
+                    if (showSender && !isSelf && !message.isPrivate) {
                         AnnotatedClickableText(
                             text = senderText,
                             annotationTags = listOf("nickname_click"),
@@ -1116,151 +1038,6 @@ private data class BubbleMetaPlan(
     val widthPx: Float,
     val reserveOwnLine: Boolean,
 )
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CashuMessageContent(
-    message: BitchatMessage,
-    tokens: List<String>,
-    currentUserNickname: String,
-    meshService: MeshService,
-    colorScheme: ColorScheme,
-    timeFormatter: SimpleDateFormat,
-    bubbles: Boolean = false,
-    onNicknameClick: ((String) -> Unit)?,
-    onMessageLongPress: ((BitchatMessage) -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val remainingText = tokens.fold(message.content) { text, token ->
-        text.replace("cashu://$token", "", ignoreCase = true)
-            .replace("cashu:$token", "", ignoreCase = true)
-            .replace(token, "")
-    }.trim()
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        TextMessageLayout(
-            message = message,
-            currentUserNickname = currentUserNickname,
-            meshService = meshService,
-            colorScheme = colorScheme,
-            timeFormatter = timeFormatter,
-            bubbles = bubbles,
-            onNicknameClick = onNicknameClick,
-            onMessageLongPress = onMessageLongPress,
-            bodyContent = remainingText,
-        )
-        tokens.forEach { token -> CashuPaymentChip(token) }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun CashuPaymentChip(
-    token: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    showActions: Boolean = true,
-) {
-    val context = LocalContext.current
-    val info = remember(token) { CashuTokenDecoder.decode(token) }
-    val primaryLabel = listOfNotNull(info?.displayAmount, info?.mintHost)
-        .joinToString(" · ")
-        .ifEmpty { stringResource(R.string.cashu_pay_via) }
-    var showMenu by remember { mutableStateOf(false) }
-
-    Box {
-        Row(
-            modifier = modifier
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                .background(
-                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                    RoundedCornerShape(12.dp)
-                )
-                .combinedClickable(
-                    onClick = onClick ?: { redeemCashu(context, token, preferWallet = true) },
-                    onLongClick = if (showActions) {
-                        { showMenu = true }
-                    } else {
-                        null
-                    }
-                )
-                .semantics {
-                    contentDescription = buildString {
-                        append(context.getString(R.string.cashu_payment_description))
-                        append(": ")
-                        append(primaryLabel)
-                        info?.memo?.let { append(", $it") }
-                    }
-                }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("🥜")
-            Column {
-                Text(
-                    primaryLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                info?.memo?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        DropdownMenu(
-            expanded = showActions && showMenu,
-            onDismissRequest = { showMenu = false }
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.cashu_copy_token)) },
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Cashu token", token))
-                    showMenu = false
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.cashu_redeem_wallet)) },
-                onClick = {
-                    showMenu = false
-                    redeemCashu(context, token, preferWallet = true)
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.cashu_redeem_web)) },
-                onClick = {
-                    showMenu = false
-                    redeemCashu(context, token, preferWallet = false)
-                }
-            )
-        }
-    }
-}
-
-private fun redeemCashu(context: Context, token: String, preferWallet: Boolean) {
-    val wallet = CashuTokenDecoder.walletUri(token)
-    val web = CashuTokenDecoder.webRedeemUri(token) ?: return
-    if (preferWallet && wallet != null) {
-        val walletIntent = Intent(Intent.ACTION_VIEW, Uri.parse(wallet))
-        try {
-            context.startActivity(walletIntent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            // No wallet registered for cashu:, so use the explicit web fallback.
-        }
-    }
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web))) }
-}
 
 /**
  * Per-check target colours for the delivery marker.

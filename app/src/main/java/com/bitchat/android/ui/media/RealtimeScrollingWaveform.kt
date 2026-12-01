@@ -25,7 +25,8 @@ fun RealtimeScrollingWaveform(
     modifier: Modifier = Modifier,
     amplitudeNorm: Float,
     bars: Int = 240,
-    barColor: Color = Color(0xFF00FF7F),
+    // BitSeedChat v3 brand green (#5BCE81) replaces the old terminal-green default.
+    barColor: Color = Color(0xFF5BCE81),
     baseColor: Color = Color(0xFF444444)
 ) {
     val latestAmp by rememberUpdatedState(amplitudeNorm)

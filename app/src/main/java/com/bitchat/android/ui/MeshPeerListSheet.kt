@@ -269,14 +269,14 @@ fun MeshPeerListSheet(
 
                         conversations.isEmpty() -> {
                             item(key = "private_conversations_empty") {
-                                ConversationSectionStatus(
-                                    icon = {
-                                        Icon(
-                                            painterResource(R.drawable.ic_spec_envelope),
-                                            contentDescription = null
-                                        )
-                                    },
-                                    text = stringResource(R.string.no_conversations_yet)
+                                // BitSeedChat v3 designed empty state; the action opens
+                                // the same share-my-code (QR) flow as the FAB.
+                                BitSeedEmptyState(
+                                    title = stringResource(R.string.bitseed_empty_chats_title),
+                                    body = stringResource(R.string.bitseed_empty_chats_body),
+                                    actionLabel = stringResource(R.string.bitseed_empty_chats_action),
+                                    onAction = onShowVerification,
+                                    modifier = Modifier.padding(vertical = 24.dp)
                                 )
                             }
                         }
@@ -608,7 +608,6 @@ private fun ChannelRow(
     onChannelClick: () -> Unit,
     onLeaveChannel: () -> Unit,
 ) {
-    val palette = LocalBitchatPalette.current
 
     // BitSeedChat v3: channels get the same free-standing card treatment as
     // conversations — own surface, own shadow, a gap from the next card.
@@ -645,7 +644,7 @@ private fun ChannelRow(
                     fontFamily = BitchatFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = palette.textTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -690,7 +689,6 @@ fun PeopleSection(
         SecureIdentityStateManager(context.applicationContext)
     }
 
-    val palette = LocalBitchatPalette.current
 
     Column(modifier = modifier) {
         SheetIconSectionHeader(
@@ -712,7 +710,7 @@ fun PeopleSection(
                         text = stringResource(id = R.string.no_one_connected),
                         fontFamily = BitchatFontFamily,
                         fontSize = 12.sp,
-                        color = palette.textTertiary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = SheetRowHorizontal, vertical = SheetRowVertical)
@@ -1221,7 +1219,7 @@ private fun ConversationRow(
     // Offline peers lose their identity colour so they read as inactive at a glance.
     val isOffline = !conversation.isConnected
     val assignedColor = if (isOffline) {
-        palette.textTertiary
+        MaterialTheme.colorScheme.onSurfaceVariant
     } else {
         colorForPeer(peerIdentity, palette)
     }
@@ -1318,14 +1316,14 @@ private fun ConversationRow(
                             R.string.offline_reachable_via_nostr
                         ),
                         modifier = Modifier.size(13.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     else -> Icon(
                         imageVector = Icons.Outlined.Circle,
                         contentDescription = stringResource(R.string.offline_not_in_mesh),
                         modifier = Modifier.size(11.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1367,7 +1365,7 @@ private fun ConversationRow(
                         Icons.Filled.PushPin,
                         contentDescription = pinDescription,
                         modifier = Modifier.size(14.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (conversation.isMuted) {
@@ -1375,7 +1373,7 @@ private fun ConversationRow(
                         Icons.Outlined.NotificationsOff,
                         contentDescription = muteDescription,
                         modifier = Modifier.size(14.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1394,9 +1392,9 @@ private fun ConversationRow(
                         }
                     ),
                     color = if (!conversation.draft.isNullOrBlank()) {
-                        palette.accentOrange
+                        MaterialTheme.colorScheme.tertiary
                     } else {
-                        palette.textTertiary
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1410,7 +1408,7 @@ private fun ConversationRow(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = BitchatFontFamily
                     ),
-                    color = palette.textTertiary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
@@ -1430,7 +1428,7 @@ private fun ConversationRow(
                 Icon(
                     Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.conversation_actions),
-                    tint = palette.textTertiary
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             DropdownMenu(
@@ -1542,8 +1540,8 @@ private fun PeerItem(
     // Offline peers lose their identity colour so they read as inactive at a glance.
     val isOffline = !isConnected && !isMe
     val baseColor = when {
-        isMe -> palette.accentOrange
-        isOffline -> palette.textTertiary
+        isMe -> MaterialTheme.colorScheme.tertiary
+        isOffline -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> assignedColor
     }
 
@@ -1580,14 +1578,14 @@ private fun PeerItem(
                         painter = painterResource(R.drawable.ic_spec_globe),
                         contentDescription = stringResource(R.string.cd_reachable_via_nostr),
                         modifier = Modifier.size(13.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     else -> Icon(
                         imageVector = Icons.Outlined.Circle,
                         contentDescription = stringResource(R.string.cd_offline_favorite),
                         modifier = Modifier.size(11.dp),
-                        tint = palette.textTertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1659,7 +1657,6 @@ private fun UnreadBadge(
     colorScheme: ColorScheme,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
     // Scale/fade in and out so a badge appearing while the sheet is open is noticed, and one
     // clearing does not just blink away.
     AnimatedVisibility(
@@ -1844,12 +1841,11 @@ fun PrivateChatSheet(
         viewModel.isPeerVerified(peerID, verifiedFingerprints)
     }
 
-    val palette = LocalBitchatPalette.current
     // Three-state star: grey outline (no relation), orange outline (they favorited us),
     // filled orange (we favorited them, mutual or not).
     val favoriteStarTint by animateColorAsState(
         targetValue = when {
-            isFavorite || theyFavoritedUs -> palette.accentOrange
+            isFavorite || theyFavoritedUs -> MaterialTheme.colorScheme.tertiary
             else -> colorScheme.onSurfaceVariant
         },
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -261,14 +262,13 @@ internal fun ComposerActionSurface(
     contentDescription: String? = null,
     content: @Composable (tint: Color) -> Unit
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     val accent = if (activeColor == Color.Unspecified) colorScheme.primary else activeColor
 
     val container by animateColorAsState(
         // A tint rather than a fill. A solid accent disc next to the text you are typing was the
         // loudest thing on the screen; at 20% it still reads as "armed" without competing.
-        targetValue = if (isActive) accent.copy(alpha = 0.20f) else palette.inputButton,
+        targetValue = if (isActive) accent.copy(alpha = 0.20f) else colorScheme.surfaceVariant,
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "composerButtonContainer"
     )
@@ -331,9 +331,6 @@ fun MessageInput(
     var isLiveRecording by remember { mutableStateOf(false) }
     var elapsedMs by remember { mutableStateOf(0L) }
     var amplitude by remember { mutableStateOf(0) }
-    val cashuToken = remember(value.text) {
-        CashuTokenDecoder.bareToken(value.text)
-    }
 
     // Slide-to-cancel: while recording, the mic button streams the finger position (root
     // coords) up here; the cancel disc beside it reports its bounds. Approaching the disc
@@ -377,9 +374,9 @@ fun MessageInput(
     // the outline also firms up slightly in the same fast sweep — present, but muted.
     val borderColor by animateColorAsState(
         targetValue = when {
-            isRecording -> colorScheme.error.copy(alpha = 0.65f)
-            isFocused.value -> palette.inputOutlineFocused
-            else -> palette.inputOutline
+            isRecording -> colorScheme.primary.copy(alpha = 0.65f)
+            isFocused.value -> colorScheme.onSurfaceVariant
+            else -> colorScheme.outline
         },
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
         label = "composerBorder"
@@ -394,7 +391,7 @@ fun MessageInput(
     val containerColor by animateColorAsState(
         targetValue = when {
             isRecording -> colorScheme.surfaceVariant.copy(alpha = 0.97f)
-            else -> (if (isFocused.value) palette.inputSurfaceFocused else palette.inputSurface)
+            else -> (if (isFocused.value) colorScheme.surfaceVariant else colorScheme.surface)
                 .copy(alpha = ComposerFillAlpha)
         },
         animationSpec = tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
@@ -432,17 +429,16 @@ fun MessageInput(
                     // user is composing rather than reading, and green-on-black is tiring to
                     // type into.
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = if (cashuToken == null) colorScheme.onSurface else Color.Transparent,
+                        color = colorScheme.onSurface,
                         fontFamily = BitchatFontFamily
                     ),
                     cursorBrush = SolidColor(
-                        if (isRecording || cashuToken != null) Color.Transparent else colorScheme.onSurface
+                        if (isRecording) Color.Transparent else colorScheme.onSurface
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
                         if (hasText) onSend()
                     }),
-                    singleLine = cashuToken != null,
                     // Cap the growth so a pasted wall of text cannot swallow the message list.
                     maxLines = 6,
                     visualTransformation = remember(
@@ -471,13 +467,8 @@ fun MessageInput(
                         }
                 )
 
-                cashuToken?.let { token ->
-                    CashuPaymentChip(
-                        token = token,
-                        onClick = { focusRequester.requestFocus() },
-                        showActions = false,
-                    )
-                }
+                // Cashu tokens typed or pasted here stay plain text: the BitChat payment
+                // chip overlay is hidden in BitSeedChat (token handling itself is untouched).
 
                 // Placeholder fades rather than blinking, which matters because it reappears
                 // every time a message is sent.
@@ -494,7 +485,7 @@ fun MessageInput(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = BitchatFontFamily
                         ),
-                        color = palette.textTertiary,
+                        color = colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -519,6 +510,19 @@ fun MessageInput(
                             .alpha(waveformAlpha),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // BitSeedChat v3 recording chrome: the interlocked-rings glyph as
+                        // the recording indicator, a brand-green timestamp, and a brand-green
+                        // waveform. Visual layer only — capture is untouched.
+                        RingsGlyph(
+                            color = colorScheme.primary,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .semantics {
+                                    contentDescription =
+                                        stringResource(R.string.bitseed_chat_recording_indicator)
+                                }
+                        )
+                        Spacer(Modifier.width(8.dp))
                         // Timestamp on the left, clear of the thumb resting on the record
                         // button; the waveform keeps the remaining width and its history
                         // scrolls off the left edge while live data streams in from the right.
@@ -527,13 +531,15 @@ fun MessageInput(
                             text = (if (isLiveRecording) "LIVE · " else "") +
                                 String.format("%02d:%02d", secs / 60, secs % 60),
                             fontFamily = BitchatFontFamily,
-                            color = colorScheme.error,
+                            color = colorScheme.primary,
                             fontSize = (BASE_FONT_SIZE - 4).sp
                         )
                         Spacer(Modifier.width(12.dp))
                         RealtimeScrollingWaveform(
                             modifier = Modifier.weight(1f).height(22.dp),
-                            amplitudeNorm = normalizeAmplitudeSample(amplitude)
+                            amplitudeNorm = normalizeAmplitudeSample(amplitude),
+                            barColor = colorScheme.primary,
+                            baseColor = colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -714,7 +720,6 @@ private fun RecordingCancelButton(
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
 
     val pullAnim by animateOffsetAsState(
@@ -734,7 +739,7 @@ private fun RecordingCancelButton(
         label = "cancelScale"
     )
     val container = androidx.compose.ui.graphics.lerp(
-        palette.inputButton,
+        colorScheme.surfaceVariant,
         colorScheme.error,
         if (hover) 1f else proximity * 0.85f
     )
@@ -784,7 +789,6 @@ private fun SendButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -812,7 +816,7 @@ private fun SendButton(
                 .size(ComposerButtonDisc)
                 .scale(scale)
                 .background(
-                    if (enabled) colorScheme.primary else palette.inputButton,
+                    if (enabled) colorScheme.primary else colorScheme.surfaceVariant,
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -833,22 +837,10 @@ fun CommandSuggestionsBox(
     onSuggestionClick: (CommandSuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .background(colorScheme.surface)
-            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-            .padding(vertical = 6.dp)
-    ) {
-        suggestions.forEach { suggestion: CommandSuggestion ->
-            CommandSuggestionItem(
-                suggestion = suggestion,
-                onClick = { onSuggestionClick(suggestion) }
-            )
-        }
-    }
+    // BitSeedChat v3 hides the BitChat IRC-style command suggestion list from the
+    // consumer UI. Slash commands still work when typed in full — CommandProcessor
+    // behaviour is untouched; this composable simply renders nothing. The signature
+    // is kept so existing call sites compile unchanged.
 }
 
 @Composable
@@ -857,7 +849,6 @@ fun CommandSuggestionItem(
     onClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
 
     Row(
         modifier = Modifier
@@ -903,7 +894,7 @@ fun CommandSuggestionItem(
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = BitchatFontFamily
             ),
-            color = palette.textTertiary,
+            color = colorScheme.onSurfaceVariant,
             fontSize = (BASE_FONT_SIZE - 4).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -931,9 +922,11 @@ fun MentionSuggestionsBox(
                     easing = FastOutSlowInEasing
                 )
             )
+            // BitSeedChat v3: a floating card — 20dp radius, card surface, soft shadow,
+            // no border — instead of the flat BitChat list.
+            .shadow(8.dp, MentionSuggestionsShape)
             .clip(MentionSuggestionsShape)
-            .background(colorScheme.surface)
-            .border(1.dp, colorScheme.outlineVariant, MentionSuggestionsShape),
+            .background(colorScheme.surface),
         contentPadding = PaddingValues(vertical = MentionSuggestionsVerticalPadding)
     ) {
         items(
@@ -971,7 +964,6 @@ fun MentionSuggestionItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressedBackground by animateColorAsState(
@@ -1004,8 +996,28 @@ fun MentionSuggestionItem(
                 onClick = onClick
             )
             .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Avatar-initial disc in the peer's deterministic colour (the peer-colour
+        // system), matching the conversation card rows.
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(userColor.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = suggestion.trimStart('@').firstOrNull()?.uppercase() ?: "",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = BitchatFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = userColor,
+                maxLines = 1
+            )
+        }
+
         Text(
             text = stringResource(R.string.mention_suggestion_at, suggestion),
             style = MaterialTheme.typography.bodySmall.copy(
@@ -1018,18 +1030,6 @@ fun MentionSuggestionItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Text(
-            text = stringResource(R.string.mention),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = BitchatFontFamily
-            ),
-            color = palette.textTertiary,
-            fontSize = (BASE_FONT_SIZE - 4).sp,
-            maxLines = 1
-        )
     }
 }
 
@@ -1039,4 +1039,4 @@ private val MentionSuggestionRowHeight = 48.dp
 private val MentionSuggestionsVerticalPadding = 6.dp
 private val MentionSuggestionsMaxHeight =
     (48 * MaxVisibleMentionSuggestions + 12).dp
-private val MentionSuggestionsShape = RoundedCornerShape(8.dp)
+private val MentionSuggestionsShape = RoundedCornerShape(20.dp)

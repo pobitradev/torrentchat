@@ -5,7 +5,6 @@ import androidx.compose.material.icons.outlined.Link
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,13 +25,12 @@ import com.bitchat.android.ui.theme.BASE_FONT_SIZE
 import java.net.URL
 
 /**
- * LinkPreviewPill - A compact link preview component that matches the iOS design
- * 
- * This component replicates the iOS link preview pill functionality:
- * - Shows a clickable pill with link icon, title, and host
- * - No preview image fetching - just styled link display
- * - Opens link in external browser when clicked
- * - Uses iOS-style green colors and monospaced fonts
+ * LinkPreviewPill - A compact link preview component.
+ *
+ * BitSeedChat v3 treatment: a quiet card inset — surfaceVariant background, 12dp
+ * radius, no border and no accent-coloured text. Shows a clickable row with link
+ * icon, title, and host; no preview image fetching; opens the link in an external
+ * browser when clicked.
  */
 
 @Composable
@@ -43,10 +41,9 @@ fun LinkPreviewPill(
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
-    val textColor = colorScheme.secondary
-    val backgroundColor = colorScheme.secondaryContainer.copy(alpha = 0.35f)
-    val borderColor = textColor.copy(alpha = 0.3f)
-    
+    val textColor = colorScheme.onSurface
+    val backgroundColor = colorScheme.surfaceVariant
+
     // Parse URL for host extraction
     val parsedUrl = try {
         URL(url)
@@ -60,9 +57,8 @@ fun LinkPreviewPill(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(backgroundColor)
-            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
             .clickable {
                 try {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -80,11 +76,11 @@ fun LinkPreviewPill(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Link icon (matches iOS placeholder)
+            // Link icon in a quiet tinted disc
             Surface(
                 modifier = Modifier.size(60.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = colorScheme.secondaryContainer
+                shape = RoundedCornerShape(12.dp),
+                color = colorScheme.surface
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -94,7 +90,7 @@ fun LinkPreviewPill(
                         imageVector = Icons.Outlined.Link,
                         contentDescription = stringResource(com.bitchat.android.R.string.cd_link),
                         modifier = Modifier.size(24.dp),
-                        tint = colorScheme.secondary
+                        tint = colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -104,7 +100,7 @@ fun LinkPreviewPill(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Title - matches iOS styling
+                // Title
                 Text(
                     text = displayTitle,
                     fontFamily = BitchatFontFamily,
@@ -114,13 +110,13 @@ fun LinkPreviewPill(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                
-                // Host - matches iOS styling
+
+                // Host
                 Text(
                     text = displayHost,
                     fontFamily = BitchatFontFamily,
                     fontSize = 11.sp,
-                    color = textColor.copy(alpha = 0.6f),
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

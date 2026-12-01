@@ -1,9 +1,13 @@
 package com.bitchat.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -11,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.ui.theme.BASE_FONT_SIZE
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 import androidx.compose.ui.res.stringResource
 import com.bitchat.android.R
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -20,8 +23,11 @@ import com.bitchat.android.core.ui.component.sheet.BitchatBottomSheet
 import com.bitchat.android.model.BitchatMessage
 
 /**
- * User Action Sheet for selecting actions on a specific user (slap, hug, block)
- * Design language matches LocationChannelsSheet.kt for consistency
+ * User Action Sheet for selecting actions on a specific user.
+ *
+ * BitSeedChat v3 sheet: avatar initial + name + status line at the top, then card rows
+ * for the real actions (message, block, copy). The BitChat slap/hug rows are removed
+ * from the visible UI; their command handlers in the view model are untouched.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,10 +43,7 @@ fun ChatUserSheet(
     val clipboardManager = LocalClipboardManager.current
     
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
-    val standardGreen = colorScheme.primary
-    val standardBlue = colorScheme.secondary
-    val standardPurple = palette.accentPurple
+    val standardPurple = colorScheme.secondary
     val standardRed = colorScheme.error
     val standardGrey = colorScheme.onSurfaceVariant
     
@@ -55,25 +58,46 @@ fun ChatUserSheet(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header
-                Text(
-                    text = stringResource(R.string.at_nickname, targetNickname),
-                    fontSize = 18.sp,
-                    fontFamily = BitchatFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                
-                Text(
-                    text = if (selectedMessage != null) stringResource(R.string.choose_action_message_or_user) else stringResource(R.string.choose_action_user),
-                    fontSize = 12.sp,
-                    fontFamily = BitchatFontFamily,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-                
-                // Action list (iOS-style plain list)
+                // Header: avatar initial + name + status line
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = targetNickname.trimStart('@').firstOrNull()?.uppercase() ?: "",
+                            fontSize = 20.sp,
+                            fontFamily = BitchatFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.at_nickname, targetNickname),
+                            fontSize = 18.sp,
+                            fontFamily = BitchatFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (selectedMessage != null) stringResource(R.string.choose_action_message_or_user) else stringResource(R.string.choose_action_user),
+                            fontSize = 12.sp,
+                            fontFamily = BitchatFontFamily,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // Action list: free-standing v3 card rows
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Copy message action (only show if we have a message)
                     selectedMessage?.let { message ->
@@ -120,34 +144,6 @@ fun ChatUserSheet(
                             )
                         }
 
-                        // Slap action
-                        item {
-                            UserActionRow(
-                                title = stringResource(R.string.action_slap_title, targetNickname),
-                                subtitle = stringResource(R.string.action_slap_subtitle),
-                                titleColor = standardBlue,
-                                onClick = {
-                                    // Send slap command
-                                    viewModel.sendMessage("/slap $targetNickname")
-                                    onDismiss()
-                                }
-                            )
-                        }
-                        
-                        // Hug action  
-                        item {
-                            UserActionRow(
-                                title = stringResource(R.string.action_hug_title, targetNickname),
-                                subtitle = stringResource(R.string.action_hug_subtitle),
-                                titleColor = standardGreen,
-                                onClick = {
-                                    // Send hug command
-                                    viewModel.sendMessage("/hug $targetNickname")
-                                    onDismiss()
-                                }
-                            )
-                        }
-                        
                         // Block action
                         item {
                             UserActionRow(
@@ -171,13 +167,14 @@ fun ChatUserSheet(
                     }
                 }
                 
-                // Cancel button (iOS-style)
+                // Cancel button: quiet v3 treatment
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -198,11 +195,11 @@ private fun UserActionRow(
     titleColor: Color,
     onClick: () -> Unit
 ) {
-    // iOS-style list row (plain button, no card background)
+    // BitSeedChat v3 card row: free-standing surfaceVariant card, 16dp radius.
     Surface(
         onClick = onClick,
-        color = Color.Transparent,
-        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

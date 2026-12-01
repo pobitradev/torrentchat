@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bitchat.android.R
 import com.bitchat.android.ui.theme.BitchatFontFamily
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 
 internal val PeerAvatarBadgeSize = 18.dp
 private val PeerAvatarStarSize = 16.dp
@@ -37,11 +36,10 @@ internal fun PeerAvatar(
     isOffline: Boolean = false,
     badge: (@Composable () -> Unit)? = null
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     // Offline peers render their badges without accent colours, matching the greyed avatar.
-    val starTint = if (isOffline) palette.textTertiary else palette.accentOrange
-    val verifiedTint = if (isOffline) palette.textTertiary else colorScheme.primary
+    val starTint = if (isOffline) colorScheme.onSurfaceVariant else colorScheme.tertiary
+    val verifiedTint = if (isOffline) colorScheme.onSurfaceVariant else colorScheme.primary
 
     Box(
         modifier = modifier.size(42.dp),

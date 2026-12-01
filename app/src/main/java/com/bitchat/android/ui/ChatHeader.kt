@@ -53,7 +53,6 @@ import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.net.ArtiTorManager
 import com.bitchat.android.net.TorMode
 import com.bitchat.android.ui.theme.BitchatMotion
-import com.bitchat.android.ui.theme.LocalBitchatPalette
 
 /**
  * Header components for ChatScreen
@@ -168,12 +167,11 @@ internal data class TorConnectionVisual(
 
 @Composable
 internal fun rememberTorConnectionVisual(normal: Color): TorConnectionVisual {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
     val torStatus by remember { ArtiTorManager.getInstance() }.statusFlow.collectAsState()
 
     // ~28% of the loud accent mixed into the base tint keeps the hue without intensity.
-    val mutedConnecting = lerp(normal, palette.accentOrange, 0.28f)
+    val mutedConnecting = lerp(normal, colorScheme.tertiary, 0.28f)
     val mutedFailed = lerp(normal, colorScheme.error, 0.30f)
 
     val target = when {
@@ -340,12 +338,11 @@ fun NoiseSessionIcon(
     sessionState: String?,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
 
     val (targetTint, isProgress, contentDescription) = when {
         sessionState == "handshaking" -> Triple(
-            palette.accentOrange,
+            colorScheme.tertiary,
             true,
             stringResource(R.string.cd_handshake_in_progress)
         )
@@ -640,7 +637,6 @@ fun PeerCounter(
     modifier: Modifier = Modifier,
     showJoinedChannelCount: Boolean = true
 ) {
-    val palette = LocalBitchatPalette.current
     val colorScheme = MaterialTheme.colorScheme
 
     // Compute channel-aware people count and color (matches iOS logic exactly)
@@ -648,13 +644,13 @@ fun PeerCounter(
         is com.bitchat.android.geohash.ChannelID.Location -> {
             // Geohash channel: show geohash participants
             val count = geohashPeople.size
-            Pair(count, if (count > 0) colorScheme.primary else palette.textTertiary)
+            Pair(count, if (count > 0) colorScheme.primary else colorScheme.onSurfaceVariant)
         }
         is com.bitchat.android.geohash.ChannelID.Mesh,
         null -> {
             // Mesh channel: show Bluetooth-connected peers (excluding self)
             val count = connectedPeers.size
-            Pair(count, if (isConnected && count > 0) colorScheme.secondary else palette.textTertiary)
+            Pair(count, if (isConnected && count > 0) colorScheme.secondary else colorScheme.onSurfaceVariant)
         }
     }
 
@@ -789,7 +785,6 @@ private fun MainHeader(
     viewModel: ChatViewModel
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalBitchatPalette.current
     val connectedPeers by viewModel.connectedPeers.collectAsStateWithLifecycle()
     val joinedChannels by viewModel.joinedChannels.collectAsStateWithLifecycle()
     val hasUnreadChannels by viewModel.unreadChannelMessages.collectAsStateWithLifecycle()
@@ -862,7 +857,7 @@ private fun MainHeader(
                                 painter = painterResource(R.drawable.ic_spec_envelope),
                                 contentDescription = stringResource(R.string.cd_unread_private_messages),
                                 modifier = Modifier.size(HeaderIconSize),
-                                tint = palette.accentOrange
+                                tint = colorScheme.tertiary
                             )
                         }
                     }
@@ -932,7 +927,7 @@ private fun MainHeader(
 
             Text(
                 text = "›",
-                color = palette.textTertiary,
+                color = colorScheme.onSurfaceVariant,
                 fontSize = 22.sp
             )
         }

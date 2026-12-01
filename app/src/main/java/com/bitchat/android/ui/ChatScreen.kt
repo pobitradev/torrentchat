@@ -388,6 +388,27 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 NoServerPill()
             }
 
+            // BitSeedChat v3 empty state: a new user no longer stares at a bare
+            // dark timeline — rings glyph, one line, and the seeder arc promise.
+            if (displayMessages.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(top = statusBarHeight + headerHeight + privacyPillReserve),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SeederArc(
+                        modifier = Modifier
+                            .fillMaxWidth(0.5f)
+                            .height(40.dp)
+                    )
+                    BitSeedEmptyState(
+                        title = stringResource(R.string.bitseed_empty_timeline_title),
+                        body = stringResource(R.string.bitseed_empty_timeline_body)
+                    )
+                }
+            }
+
             // Input area - overlays the bottom of the conversation
         // Bridge file share from lower-level input to ViewModel
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -560,20 +581,22 @@ fun ChatScreen(viewModel: ChatViewModel) {
     )
 
     if (showPanicConfirmation) {
+        // BitSeedChat v3 destructive dialog: card shape, filled red action.
         AlertDialog(
             onDismissRequest = { showPanicConfirmation = false },
-            title = { Text(stringResource(com.bitchat.android.R.string.panic_confirm_title)) },
-            text = { Text(stringResource(com.bitchat.android.R.string.panic_confirm_body)) },
+            title = { Text(stringResource(com.bitchat.android.R.string.bitseed_panic_title)) },
+            text = { Text(stringResource(com.bitchat.android.R.string.bitseed_panic_body)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showPanicConfirmation = false
                         messageText = TextFieldValue("")
                         viewModel.clearSuggestions()
                         viewModel.panicClearAllData()
                     },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
                     Text(stringResource(com.bitchat.android.R.string.panic_confirm_action))
@@ -583,7 +606,9 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 TextButton(onClick = { showPanicConfirmation = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
-            }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
         )
     }
 
@@ -610,7 +635,9 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 TextButton(onClick = { viewModel.cancelLegacyPrivateMedia(request.requestId) }) {
                     Text(stringResource(android.R.string.cancel))
                 }
-            }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
         )
     }
 }
@@ -692,15 +719,10 @@ fun ChatInputSection(
         // Hairline marking where chrome begins. Faint on purpose — it is a hint, not a border.
         HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
-        // Command suggestions box
-        if (showCommandSuggestions && commandSuggestions.isNotEmpty()) {
-            CommandSuggestionsBox(
-                suggestions = commandSuggestions,
-                onSuggestionClick = onCommandSuggestionClick,
-                modifier = Modifier.fillMaxWidth()
-            )
-            HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
-        }
+        // BitSeedChat: slash-command suggestions are not rendered (no terminal-style
+        // command UI in the consumer design). CommandProcessor still parses commands
+        // typed manually; the suggestion box composable is kept but never shown.
+
         // Retain the final populated list while the picker exits. The state layer clears
         // suggestions together with visibility; without this snapshot the panel would empty and
         // snap shut before its shrink/fade animation had a frame to run.
