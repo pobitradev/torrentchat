@@ -33,6 +33,16 @@ class HandleClaimManager(private val identity: SecureIdentityStateManager) {
 
     /** The device's current claim, or null when none is held or it no longer verifies. */
     fun currentClaim(): HandleClaim? {
+        return try {
+            readCurrentClaim()
+        } catch (_: Exception) {
+            // Identity storage unavailable (e.g. keystore not ready): behave
+            // as unclaimed rather than taking the caller down.
+            null
+        }
+    }
+
+    private fun readCurrentClaim(): HandleClaim? {
         val stored = identity.getSecureValue(KEY_HANDLE_CLAIM) ?: return null
         val claim = HandleClaim.deserialize(stored) ?: return null
 
@@ -54,14 +64,18 @@ class HandleClaimManager(private val identity: SecureIdentityStateManager) {
         val handle = HandleRules.normalize(rawHandle)
         HandleRules.errorFor(handle)?.let { return ClaimResult.Invalid(it) }
 
-        val signingKey = identity.loadSigningKey() ?: return ClaimResult.IdentityNotReady
-        val noiseKey = identity.loadStaticKey() ?: return ClaimResult.IdentityNotReady
+        return try {
+            val signingKey = identity.loadSigningKey() ?: return ClaimResult.IdentityNotReady
+            val noiseKey = identity.loadStaticKey() ?: return ClaimResult.IdentityNotReady
 
-        val unsigned = unsignedClaim(handle, signingKey.second, noiseKey.second, nowMillis)
-        val signature = Ed25519Support.sign(unsigned.payloadBytes(), signingKey.first)
-        val claim = unsigned.copy(signatureHex = signature.hexEncodedString())
-        identity.storeSecureValue(KEY_HANDLE_CLAIM, claim.serialize())
-        return ClaimResult.Success(claim)
+            val unsigned = unsignedClaim(handle, signingKey.second, noiseKey.second, nowMillis)
+            val signature = Ed25519Support.sign(unsigned.payloadBytes(), signingKey.first)
+            val claim = unsigned.copy(signatureHex = signature.hexEncodedString())
+            identity.storeSecureValue(KEY_HANDLE_CLAIM, claim.serialize())
+            ClaimResult.Success(claim)
+        } catch (_: Exception) {
+            ClaimResult.IdentityNotReady
+        }
     }
 
     /** Drop the local claim (the keys, and everything else, stay). */
@@ -74,8 +88,11 @@ class HandleClaimManager(private val identity: SecureIdentityStateManager) {
      * public key, the same fingerprint the rest of the app displays
      * (peer IDs and the verification sheet derive from it).
      */
-    fun myFingerprint(): String? =
+    fun myFingerprint(): String? = try {
         identity.loadStaticKey()?.let { identity.generateFingerprint(it.second) }
+    } catch (_: Exception) {
+        null
+    }
 
     companion object {
         const val KEY_HANDLE_CLAIM = "bitsmsg_handle_claim_v1"

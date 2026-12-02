@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
@@ -29,12 +31,16 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,10 +54,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitchat.android.R
+import com.bitchat.android.identity.HandleClaim
+import com.bitchat.android.identity.HandleClaimManager
+import com.bitchat.android.identity.HandleRules
+import com.bitchat.android.identity.SecureIdentityStateManager
 import com.bitchat.android.ui.debug.DebugPreferenceManager
 
 /**
@@ -98,6 +110,23 @@ fun ProfileScreen(
     val nickname by viewModel.nickname.collectAsStateWithLifecycle()
     val connectedPeers by viewModel.connectedPeers.collectAsStateWithLifecycle()
     val isConnected by viewModel.isConnected.collectAsStateWithLifecycle()
+
+    // The account identity: the @handle claim bound to this device's keys.
+    // Null manager when identity storage is unavailable — the screen then
+    // simply behaves as unclaimed instead of failing.
+    val handleClaimManager = remember {
+        try {
+            HandleClaimManager(SecureIdentityStateManager(context))
+        } catch (_: Exception) {
+            null
+        }
+    }
+    var handleClaim by remember {
+        mutableStateOf(handleClaimManager?.currentClaim())
+    }
+    val myFingerprint = remember(handleClaim) {
+        handleClaimManager?.myFingerprint()
+    }
 
     val isAnonDefault = nickname.startsWith("anon", ignoreCase = true)
     var editingName by remember(isAnonDefault) {
@@ -178,12 +207,33 @@ fun ProfileScreen(
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
             )
-            if (!isAnonDefault) {
-                Spacer(modifier = Modifier.height(3.dp))
+            // Under the name: the claimed @handle (the real account name,
+            // signed to this device's key) — never a nickname dressed up
+            // with an "@". Unclaimed, the line says so plainly, and a
+            // claimed handle carries the short verification fingerprint.
+            Spacer(modifier = Modifier.height(3.dp))
+            if (handleClaim != null) {
                 Text(
-                    text = "@$nickname",
+                    text = "@${handleClaim.handle}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.primary
+                )
+                if (myFingerprint != null) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.bitseed_profile_fingerprint,
+                            myFingerprint.take(16)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.bitseed_profile_no_handle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -215,6 +265,17 @@ fun ProfileScreen(
                     )
                 }
             }
+        }
+
+        // The handle card: claim the account @handle, or see the one this
+        // device already holds. The display name above is what people see
+        // nearby; the handle is the account — signed to the identity key.
+        if (handleClaimManager != null) {
+            HandleClaimCard(
+                claimManager = handleClaimManager,
+                claim = handleClaim,
+                onClaimChanged = { handleClaim = it }
+            )
         }
 
         // The status card, Keet's shape: a green accent bar, the plain
@@ -345,6 +406,176 @@ fun ProfileScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+/**
+ * The @handle card. Unclaimed, it is a small claim form: a filled field in
+ * the same treatment as the welcome screen's, live rule feedback in plain
+ * words, Keet-style variant ideas (digits appended directly), and the
+ * brand pill button. Claimed, it shows the handle, what binds it, and the
+ * way back ("use a different handle" releases the local claim).
+ */
+@Composable
+private fun HandleClaimCard(
+    claimManager: HandleClaimManager,
+    claim: HandleClaim?,
+    onClaimChanged: (HandleClaim?) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    var input by remember { mutableStateOf("") }
+    var notReady by remember { mutableStateOf(false) }
+
+    val normalized = HandleRules.normalize(input)
+    val inputError = if (input.isBlank()) null else HandleRules.errorFor(normalized)
+    val suggestions = if (input.isBlank() || claim != null) {
+        emptyList()
+    } else {
+        HandleRules.suggestVariants(normalized, taken = emptySet(), count = 3)
+    }
+    val canClaim = claim == null && input.isNotBlank() && inputError == null
+
+    fun attemptClaim() {
+        when (val result = claimManager.claim(input)) {
+            is HandleClaimManager.ClaimResult.Success -> {
+                notReady = false
+                input = ""
+                onClaimChanged(result.claim)
+            }
+            is HandleClaimManager.ClaimResult.Invalid -> {
+                // The live rule feedback under the field already says why.
+                notReady = false
+            }
+            HandleClaimManager.ClaimResult.IdentityNotReady -> notReady = true
+        }
+    }
+
+    ProfileCard {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = stringResource(R.string.bitseed_profile_handle_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (claim != null) {
+                Text(
+                    text = "@${claim.handle}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.bitseed_profile_handle_bound),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.bitseed_profile_handle_change),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.primary,
+                    modifier = Modifier.clickable {
+                        claimManager.clearClaim()
+                        onClaimChanged(null)
+                    }
+                )
+            } else {
+                TextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        notReady = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(text = stringResource(R.string.bitseed_profile_handle_hint)) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = colorScheme.surfaceVariant,
+                        unfocusedContainerColor = colorScheme.surfaceVariant,
+                        disabledContainerColor = colorScheme.surfaceVariant,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        focusedLabelColor = colorScheme.primary,
+                        unfocusedLabelColor = colorScheme.onSurfaceVariant,
+                        cursorColor = colorScheme.primary
+                    ),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (canClaim) attemptClaim() }
+                    )
+                )
+                val errorText = when {
+                    notReady -> stringResource(R.string.bitseed_handle_error_not_ready)
+                    inputError == HandleRules.Error.TOO_SHORT ->
+                        stringResource(R.string.bitseed_handle_error_short)
+                    inputError == HandleRules.Error.TOO_LONG ->
+                        stringResource(R.string.bitseed_handle_error_long)
+                    inputError == HandleRules.Error.INVALID_CHARACTERS ->
+                        stringResource(R.string.bitseed_handle_error_chars)
+                    inputError == HandleRules.Error.NO_LETTER ->
+                        stringResource(R.string.bitseed_handle_error_no_letter)
+                    inputError == HandleRules.Error.NO_NUMBER ->
+                        stringResource(R.string.bitseed_handle_error_no_number)
+                    else -> null
+                }
+                if (errorText != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = errorText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.error
+                    )
+                }
+                if (suggestions.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.bitseed_profile_handle_ideas),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        suggestions.forEach { suggestion ->
+                            Text(
+                                text = "@$suggestion",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.primary,
+                                modifier = Modifier.clickable { input = suggestion }
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { attemptClaim() },
+                    enabled = canClaim,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorScheme.primary,
+                        contentColor = Color(0xFF0E2A1A),
+                        disabledContainerColor = colorScheme.surfaceVariant,
+                        disabledContentColor = colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.bitseed_profile_handle_claim),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+            }
+        }
     }
 }
 

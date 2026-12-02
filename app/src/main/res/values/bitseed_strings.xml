@@ -50,6 +50,20 @@
     <string name="bitseed_profile_bt_discovery_body">Chat with people nearby — no internet needed.</string>
     <string name="bitseed_profile_my_code">My code</string>
     <string name="bitseed_profile_places">Nearby places</string>
+    <string name="bitseed_profile_no_handle">No @handle yet</string>
+    <string name="bitseed_profile_fingerprint">Fingerprint · %1$s</string>
+    <string name="bitseed_profile_handle_title">Your handle</string>
+    <string name="bitseed_profile_handle_hint">Pick your @handle</string>
+    <string name="bitseed_profile_handle_claim">Claim handle</string>
+    <string name="bitseed_profile_handle_bound">This handle is signed to your key, so anyone can check it is really yours.</string>
+    <string name="bitseed_profile_handle_change">Use a different handle</string>
+    <string name="bitseed_profile_handle_ideas">Ideas:</string>
+    <string name="bitseed_handle_error_short">Too short — a handle needs at least 3 characters.</string>
+    <string name="bitseed_handle_error_long">Too long — 24 characters at most.</string>
+    <string name="bitseed_handle_error_chars">Only letters, numbers and _ can be used.</string>
+    <string name="bitseed_handle_error_no_letter">A handle needs at least one letter.</string>
+    <string name="bitseed_handle_error_no_number">A handle needs a number too — like pobitra6.</string>
+    <string name="bitseed_handle_error_not_ready">Your identity is still starting up. Try again in a moment.</string>
 
     <!-- Chats home: search pill + filter chips (Keet structure) -->
     <string name="bitseed_search_chats_hint">Search chats</string>
