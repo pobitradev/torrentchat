@@ -23,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -327,8 +329,10 @@ class ScreenRenderExportTest {
         //    conversations; "BitsMsg" would NOT work — the welcome splash
         //    header shows it too)
         // 03 "Set your name" (ProfileScreen header, anon-default nickname)
-        // 04 "Nobody nearby yet" (ChatScreen empty-timeline title; fresh
-        //    view model has no messages)
+        // 04 "Profile" (the shell bottom bar's Profile tab label — the
+        //    app-shell export shows ChatScreen at its Chats destination:
+        //    the real home inside the real shell, bottom bar included.
+        //    ProfileScreen (03) never renders that literal)
         // 05 "Offline — mesh only" (the status line's offline state, shown
         //    on the components screen; the channel timeline in 04 never
         //    renders that string — its lane line reads "Offline · via Mesh")
@@ -341,21 +345,16 @@ class ScreenRenderExportTest {
         if (viewModel != null) {
             showScreen(1, "02-chats-home", "No chats yet", results)
             showScreen(2, "03-profile", "Set your name", results)
-            // Round 13 — ChatScreen is the app shell, not an open chat: with
-            // a fresh view model currentChannel is null, so its showTimeline
-            // is false and it renders the Chats home list instead (run
-            // 46676005340 drew 04 as a pixel-identical repeat of 02, and the
-            // "Nobody nearby yet" marker could never appear). Entering a
-            // channel is the only test-reachable path into its timeline
-            // branch: switchToChannel sets currentChannel (synchronous
-            // state only; LocationChannelManager.select(Mesh) just sets
-            // flows and writes prefs), and the empty channel then shows the
-            // empty-timeline title plus the composer. "general" without '#':
-            // ChannelHeader prepends '#' itself, so "#general" would render
-            // "##general". Called after 02/03 so their renders stay
-            // byte-identical to run 46676005340.
-            viewModel.switchToChannel("general")
-            showScreen(3, "04-app-shell", "Nobody nearby yet", results)
+            // The app-shell export: ChatScreen at rest — fresh view model,
+            // Chats destination, so the export shows the production home
+            // inside the production shell WITH the bottom bar (Chats /
+            // Profile) that a user actually sees. (Round 13 sent 04 into a
+            // channel timeline instead, which hid the bar; the timeline
+            // branch is exercised by 07's sample thread.) Unlike run
+            // 46676005340's pixel-identical repeat of 02, the shell export
+            // now differs from 02 by the bar itself and by the home's new
+            // header actions.
+            showScreen(3, "04-app-shell", "Profile", results)
         } else {
             results += "02-chats-home.png SKIPPED (no view model)"
             results += "03-profile.png SKIPPED (no view model)"
@@ -495,7 +494,14 @@ class ScreenRenderExportTest {
                 )
                 IconButton(onClick = {}) {
                     Icon(
-                        imageVector = Icons.Outlined.Search,
+                        imageVector = Icons.Outlined.QrCode,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = {}) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
                         contentDescription = null,
                         tint = colorScheme.onSurfaceVariant
                     )
