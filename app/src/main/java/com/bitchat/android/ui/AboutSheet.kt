@@ -1011,20 +1011,6 @@ fun AboutSheet(
 
                                 }
                             }
-
-                            // Tor unavailable hint
-                            if (!torAvailable) {
-                                Text(
-                                    text = stringResource(R.string.tor_not_available_in_this_build),
-                                    fontSize = 12.sp,
-                                    fontFamily = BitchatFontFamily,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(
-                                        start = AboutHorizontalPadding + 16.dp,
-                                        top = 8.dp
-                                    )
-                                )
-                            }
                         }
                     }
 
@@ -1190,6 +1176,20 @@ fun AboutSheet(
                                         } else null
                                     )
                                 }
+                            }
+
+                            // Tor unavailable hint
+                            if (!torAvailable) {
+                                Text(
+                                    text = stringResource(R.string.tor_not_available_in_this_build),
+                                    fontSize = 12.sp,
+                                    fontFamily = BitchatFontFamily,
+                                    color = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(
+                                        start = AboutHorizontalPadding + 16.dp,
+                                        top = 8.dp
+                                    )
+                                )
                             }
                         }
                     }
