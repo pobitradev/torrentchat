@@ -991,6 +991,66 @@ internal fun ConversationGroupLabel(text: String) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The identity facts a conversation carries: its fingerprint, its favourite
+ * relationship, and the three booleans the row renders. Resolved in exactly
+ * one place — the conversation row and the Chats-home Favourites filter must
+ * never disagree about what a favourite is.
+ */
+internal class ConversationIdentityState(
+    val fingerprint: String?,
+    val favoriteRelationship: FavoriteRelationship?,
+    val isFavorite: Boolean,
+    val theyFavoritedUs: Boolean,
+    val isVerified: Boolean
+)
+
+internal fun ConversationSummary.resolveIdentityState(
+    favoritePeers: Set<String>,
+    peerFavoritedUs: Set<String>,
+    peerFingerprints: Map<String, String>,
+    verifiedFingerprints: Set<String>,
+    isFavoriteFallback: (String) -> Boolean
+): ConversationIdentityState {
+    val favoriteTargetID = connectedPeerID ?: conversationID
+    val favoriteRelationship = identityAliases
+        .asSequence()
+        .mapNotNull { alias ->
+            runCatching {
+                FavoritesPersistenceService.shared.getFavoriteStatus(alias)
+            }.getOrNull()
+        }
+        .firstOrNull()
+    val fingerprint = connectedPeerID
+        ?.let(peerFingerprints::get)
+        ?: identityAliases
+            .asSequence()
+            .mapNotNull(peerFingerprints::get)
+            .firstOrNull()
+        ?: ContactIdentityResolver.fingerprintFromContactConversationId(
+            conversationID
+        )
+        ?: favoriteRelationship?.peerNoisePublicKey?.let {
+            ContactIdentityResolver.fingerprintHex(it)
+        }
+    val isFavorite = if (fingerprint != null) {
+        fingerprint in favoritePeers
+    } else {
+        isFavoriteFallback(favoriteTargetID)
+    }
+    val theyFavoritedUs =
+        (fingerprint != null && fingerprint in peerFavoritedUs) ||
+            favoriteRelationship?.theyFavoritedUs == true
+    val isVerified = fingerprint != null && fingerprint in verifiedFingerprints
+    return ConversationIdentityState(
+        fingerprint = fingerprint,
+        favoriteRelationship = favoriteRelationship,
+        isFavorite = isFavorite,
+        theyFavoritedUs = theyFavoritedUs,
+        isVerified = isVerified
+    )
+}
+
 @Composable
 internal fun ConversationSwipeItem(
     conversation: ConversationSummary,
@@ -1009,42 +1069,22 @@ internal fun ConversationSwipeItem(
     val peerFavoritedUs by viewModel.peerFavoritedUs.collectAsStateWithLifecycle()
     val peerFingerprints by viewModel.peerFingerprints.collectAsStateWithLifecycle()
     val verifiedFingerprints by viewModel.verifiedFingerprints.collectAsStateWithLifecycle()
-    val favoriteTargetID = conversation.connectedPeerID ?: conversation.conversationID
-    val favoriteRelationship = remember(
+    val identityState = remember(
         conversation.identityAliases,
         favoritePeers,
         peerFavoritedUs
     ) {
-        conversation.identityAliases
-            .asSequence()
-            .mapNotNull { alias ->
-                runCatching {
-                    FavoritesPersistenceService.shared.getFavoriteStatus(alias)
-                }.getOrNull()
-            }
-            .firstOrNull()
-    }
-    val fingerprint = conversation.connectedPeerID
-        ?.let(peerFingerprints::get)
-        ?: conversation.identityAliases
-            .asSequence()
-            .mapNotNull(peerFingerprints::get)
-            .firstOrNull()
-        ?: ContactIdentityResolver.fingerprintFromContactConversationId(
-            conversation.conversationID
+        conversation.resolveIdentityState(
+            favoritePeers = favoritePeers,
+            peerFavoritedUs = peerFavoritedUs,
+            peerFingerprints = peerFingerprints,
+            verifiedFingerprints = verifiedFingerprints,
+            isFavoriteFallback = viewModel::isFavorite
         )
-        ?: favoriteRelationship?.peerNoisePublicKey?.let {
-            ContactIdentityResolver.fingerprintHex(it)
-        }
-    val isFavorite = if (fingerprint != null) {
-        fingerprint in favoritePeers
-    } else {
-        viewModel.isFavorite(favoriteTargetID)
     }
-    val theyFavoritedUs =
-        (fingerprint != null && fingerprint in peerFavoritedUs) ||
-            favoriteRelationship?.theyFavoritedUs == true
-    val isVerified = fingerprint != null && fingerprint in verifiedFingerprints
+    val isFavorite = identityState.isFavorite
+    val theyFavoritedUs = identityState.theyFavoritedUs
+    val isVerified = identityState.isVerified
     val dismissState = rememberSwipeToDismissBoxState()
     val swipeScope = rememberCoroutineScope()
     val shape = RoundedCornerShape(18.dp)

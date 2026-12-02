@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Settings
@@ -41,11 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitchat.android.R
 import com.bitchat.android.ui.debug.DebugPreferenceManager
@@ -110,12 +114,16 @@ fun ProfileScreen(
     // The same plain status language as the Chats home: Online, or the
     // whole story in one line when offline.
     val statusOnline = isConnected || peerCount > 0
-    val statusText = if (statusOnline) {
+    val statusTitle = if (statusOnline) {
         stringResource(R.string.bitseed_status_online)
     } else {
         stringResource(R.string.bitseed_status_offline)
     }
-    val statusStable = statusOnline
+    val statusBody = if (statusOnline) {
+        stringResource(R.string.bitseed_via_mesh)
+    } else {
+        stringResource(R.string.bitseed_nearby_card_body)
+    }
 
     Column(
         modifier = modifier
@@ -178,32 +186,6 @@ fun ProfileScreen(
                     color = colorScheme.primary
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Surface(
-                shape = RoundedCornerShape(percent = 50),
-                color = colorScheme.surfaceVariant
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .background(
-                                if (statusStable) colorScheme.primary
-                                else colorScheme.onSurfaceVariant,
-                                CircleShape
-                            )
-                    )
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
 
         // Name card: the same nickname editor the header always carried, now
@@ -235,10 +217,10 @@ fun ProfileScreen(
             }
         }
 
-        // Nearby doorway: the status pill in the header carries the live
-        // line now, so this card is the room's door — its name, the same
-        // plain room line the Chats home row carries, and a chevron.
-        // Tapping it opens the Nearby room it describes.
+        // The status card, Keet's shape: a green accent bar, the plain
+        // status word on top, the lane (or the room's promise, offline) in
+        // small type under it, and a chevron — the card is also the door
+        // into the Nearby room, so status and room stay one thing.
         ProfileCard(onClick = onOpenNearby) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
@@ -246,28 +228,21 @@ fun ProfileScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .background(colorScheme.surfaceVariant, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_spec_routed),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = colorScheme.primary
-                    )
-                }
+                        .width(4.dp)
+                        .height(38.dp)
+                        .background(colorScheme.primary, RoundedCornerShape(2.dp))
+                )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.bitseed_nearby_title),
+                        text = statusTitle,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = stringResource(R.string.bitseed_nearby_card_body),
+                        text = statusBody,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -284,43 +259,43 @@ fun ProfileScreen(
         // Private Mode: FLAG_SECURE on this window — screenshots blocked,
         // content hidden in the app switcher. Applied immediately and
         // re-applied by MainActivity on launch while the flag is on.
-        ProfileCard {
-            ToggleRow(
-                title = stringResource(R.string.bitseed_profile_private_mode),
-                body = stringResource(R.string.bitseed_profile_private_mode_body),
-                checked = privateMode,
-                onCheckedChange = { enabled ->
-                    privateMode = enabled
-                    setPrivateModeEnabled(context, enabled)
-                    (context as? Activity)?.window?.let { window ->
-                        if (enabled) {
-                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        } else {
-                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                        }
+        // Keet's toggle shape: icon + title + switch in the card, the
+        // one-line explanation UNDER the card.
+        ProfileToggleBlock(
+            icon = Icons.Filled.VisibilityOff,
+            title = stringResource(R.string.bitseed_profile_private_mode),
+            body = stringResource(R.string.bitseed_profile_private_mode_body),
+            checked = privateMode,
+            onCheckedChange = { enabled ->
+                privateMode = enabled
+                setPrivateModeEnabled(context, enabled)
+                (context as? Activity)?.window?.let { window ->
+                    if (enabled) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
                 }
-            )
-        }
+            }
+        )
 
         // Bluetooth discovery: the real BLE transport switch — the same
         // preference + live transport call the debug sheet has always used,
         // in plain language on the Profile screen.
-        ProfileCard {
-            ToggleRow(
-                title = stringResource(R.string.bitseed_profile_bt_discovery),
-                body = stringResource(R.string.bitseed_profile_bt_discovery_body),
-                checked = bleEnabled,
-                onCheckedChange = { enabled ->
-                    bleEnabled = enabled
-                    try { DebugPreferenceManager.setBleEnabled(enabled) } catch (_: Exception) { }
-                    try {
-                        com.bitchat.android.service.MeshServiceHolder.meshService
-                            ?.setBleTransportEnabled(enabled)
-                    } catch (_: Exception) { }
-                }
-            )
-        }
+        ProfileToggleBlock(
+            icon = Icons.Filled.Bluetooth,
+            title = stringResource(R.string.bitseed_profile_bt_discovery),
+            body = stringResource(R.string.bitseed_profile_bt_discovery_body),
+            checked = bleEnabled,
+            onCheckedChange = { enabled ->
+                bleEnabled = enabled
+                try { DebugPreferenceManager.setBleEnabled(enabled) } catch (_: Exception) { }
+                try {
+                    com.bitchat.android.service.MeshServiceHolder.meshService
+                        ?.setBleTransportEnabled(enabled)
+                } catch (_: Exception) { }
+            }
+        )
 
         // Doorways: every existing function stays one tap away.
         ProfileCard {
@@ -392,35 +367,50 @@ private fun ProfileCard(
     )
 }
 
-/** Keet-style settings row: title, plain-language explanation, switch. */
+/**
+ * Keet's toggle block: the card itself carries only icon, title and the
+ * switch; the one-line explanation sits UNDER the card in quiet type, so
+ * the card stays a single scannable line.
+ */
 @Composable
-private fun ToggleRow(
+private fun ProfileToggleBlock(
+    icon: ImageVector,
     title: String,
     body: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurfaceVariant
-            )
+    Column {
+        ProfileCard {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(checked = checked, onCheckedChange = onCheckedChange)
+            }
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 13.sp,
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+        )
     }
 }
 

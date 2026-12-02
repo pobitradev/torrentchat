@@ -1,7 +1,9 @@
 package com.bitchat.android.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
@@ -33,7 +36,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -118,11 +121,36 @@ fun ChatsHomeScreen(
                 conversation.draft?.contains(query, ignoreCase = true) == true
         }
     }
-    val onlineConversations = remember(filteredConversations) {
-        filteredConversations.filter(ConversationSummary::isConnected)
+    // Keet's filter chips: All / Unread / Favourites. The favourite test is
+    // the row's own resolver, so the chip and the star can never disagree.
+    var homeFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
+    val favoritePeers by viewModel.favoritePeers.collectAsStateWithLifecycle()
+    val peerFavoritedUs by viewModel.peerFavoritedUs.collectAsStateWithLifecycle()
+    val peerFingerprints by viewModel.peerFingerprints.collectAsStateWithLifecycle()
+    val verifiedFingerprints by viewModel.verifiedFingerprints.collectAsStateWithLifecycle()
+    val visibleConversations = remember(
+        filteredConversations, homeFilter, favoritePeers, peerFavoritedUs,
+        peerFingerprints, verifiedFingerprints
+    ) {
+        when (homeFilter) {
+            HomeFilter.All -> filteredConversations
+            HomeFilter.Unread -> filteredConversations.filter { it.unreadCount > 0 }
+            HomeFilter.Favorites -> filteredConversations.filter { conversation ->
+                conversation.resolveIdentityState(
+                    favoritePeers = favoritePeers,
+                    peerFavoritedUs = peerFavoritedUs,
+                    peerFingerprints = peerFingerprints,
+                    verifiedFingerprints = verifiedFingerprints,
+                    isFavoriteFallback = viewModel::isFavorite
+                ).isFavorite
+            }
+        }
     }
-    val offlineConversations = remember(filteredConversations) {
-        filteredConversations.filterNot(ConversationSummary::isConnected)
+    val onlineConversations = remember(visibleConversations) {
+        visibleConversations.filter(ConversationSummary::isConnected)
+    }
+    val offlineConversations = remember(visibleConversations) {
+        visibleConversations.filterNot(ConversationSummary::isConnected)
     }
     val homeScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -167,6 +195,92 @@ fun ChatsHomeScreen(
                 }
             }
 
+            // Keet's pill search: always visible under the header, filtering
+            // the list below as you type (the same query state the old
+            // threshold-gated field used).
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 8.dp),
+                color = colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    BasicTextField(
+                        value = conversationQuery,
+                        onValueChange = { conversationQuery = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = BitchatFontFamily,
+                            color = colorScheme.onSurface
+                        ),
+                        cursorBrush = SolidColor(colorScheme.primary),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { innerTextField ->
+                            if (conversationQuery.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.bitseed_search_chats_hint),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontFamily = BitchatFontFamily,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            }
+                            innerTextField()
+                        }
+                    )
+                    if (conversationQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { conversationQuery = "" },
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(R.string.clear),
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Filter chips: the selected one is the filled brand pill, the
+            // rest are quiet outlined pills (logical colour rule).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HomeFilterChip(
+                    label = stringResource(R.string.bitseed_filter_all),
+                    selected = homeFilter == HomeFilter.All,
+                    onClick = { homeFilter = HomeFilter.All }
+                )
+                HomeFilterChip(
+                    label = stringResource(R.string.bitseed_filter_unread),
+                    selected = homeFilter == HomeFilter.Unread,
+                    onClick = { homeFilter = HomeFilter.Unread }
+                )
+                HomeFilterChip(
+                    label = stringResource(R.string.bitseed_filter_favorites),
+                    selected = homeFilter == HomeFilter.Favorites,
+                    onClick = { homeFilter = HomeFilter.Favorites }
+                )
+            }
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp)
@@ -198,45 +312,6 @@ fun ChatsHomeScreen(
                         title = stringResource(R.string.conversations),
                         modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
                     )
-                }
-
-                if (conversations.size >= CONVERSATION_SEARCH_THRESHOLD) {
-                    item(key = "private_conversations_search") {
-                        OutlinedTextField(
-                            value = conversationQuery,
-                            onValueChange = { conversationQuery = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AboutHorizontalPadding)
-                                .padding(top = 10.dp),
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = BitchatFontFamily
-                            ),
-                            placeholder = {
-                                Text(
-                                    stringResource(R.string.search_conversations),
-                                    fontFamily = BitchatFontFamily
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Search, contentDescription = null)
-                            },
-                            trailingIcon = if (conversationQuery.isNotEmpty()) {
-                                {
-                                    IconButton(onClick = { conversationQuery = "" }) {
-                                        Icon(
-                                            Icons.Outlined.Close,
-                                            contentDescription = stringResource(R.string.clear)
-                                        )
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                    }
                 }
 
                 when {
@@ -287,6 +362,23 @@ fun ChatsHomeScreen(
                                     Icon(Icons.Outlined.SearchOff, contentDescription = null)
                                 },
                                 text = stringResource(R.string.no_conversation_results)
+                            )
+                        }
+                    }
+
+                    visibleConversations.isEmpty() -> {
+                        item(key = "private_conversations_filter_empty") {
+                            ConversationSectionStatus(
+                                icon = {
+                                    Icon(Icons.Outlined.SearchOff, contentDescription = null)
+                                },
+                                text = stringResource(
+                                    if (homeFilter == HomeFilter.Unread) {
+                                        R.string.bitseed_filter_empty_unread
+                                    } else {
+                                        R.string.bitseed_filter_empty_favorites
+                                    }
+                                )
                             )
                         }
                     }
@@ -576,5 +668,32 @@ internal fun NearbyRoomCard(
                 tint = colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+/** The Chats-home list filters, Keet's chip row. */
+private enum class HomeFilter { All, Unread, Favorites }
+
+@Composable
+private fun HomeFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) colorScheme.primary else colorScheme.surface,
+        border = if (selected) null else BorderStroke(1.dp, colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = BitchatFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) Color.White else colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+        )
     }
 }

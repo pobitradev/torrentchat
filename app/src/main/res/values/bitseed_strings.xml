@@ -50,6 +50,19 @@
     <string name="bitseed_profile_my_code">My code</string>
     <string name="bitseed_profile_places">Nearby places</string>
 
+    <!-- Chats home: search pill + filter chips (Keet structure) -->
+    <string name="bitseed_search_chats_hint">Search chats</string>
+    <string name="bitseed_filter_all">All</string>
+    <string name="bitseed_filter_unread">Unread</string>
+    <string name="bitseed_filter_favorites">Favorites</string>
+    <string name="bitseed_filter_empty_unread">No unread chats</string>
+    <string name="bitseed_filter_empty_favorites">No favorites yet</string>
+
+    <!-- Settings layering: technical controls live one level down -->
+    <string name="bitseed_advanced_settings">Advanced settings</string>
+    <string name="bitseed_advanced_settings_body">Proof of work, Tor and spam filter</string>
+    <string name="bitseed_back_to_settings">Settings</string>
+
     <!-- Dialogs -->
     <string name="bitseed_panic_title">Erase everything?</string>
     <string name="bitseed_panic_body">This erases everything on this phone — your name, keys, chats and settings. There is no undo and no server backup.</string>
