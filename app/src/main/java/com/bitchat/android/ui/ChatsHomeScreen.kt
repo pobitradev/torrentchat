@@ -27,12 +27,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -161,8 +160,12 @@ fun ChatsHomeScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             // Brand header: logo tile (single tap = App Info, triple tap =
             // panic wipe — the brand mark's established behaviour), wordmark,
-            // and search, which opens the network sheet where conversation
-            // search lives.
+            // and Keet's two top-right actions: my code (the identity sheet —
+            // show or scan a QR to add a peer) and compose (a new chat,
+            // started from the peer list). No floating button: a real
+            // messenger's home carries its actions in the header. The old
+            // header search icon is gone — the pill below IS the search;
+            // its destination (the peer list) moved to compose.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,10 +189,17 @@ fun ChatsHomeScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = onShowVerification) {
+                    Icon(
+                        imageVector = Icons.Outlined.QrCode,
+                        contentDescription = addPeerDescription,
+                        tint = colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = { viewModel.showMeshPeerList() }) {
                     Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = stringResource(R.string.search_conversations),
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.bitseed_new_chat),
                         tint = colorScheme.onSurfaceVariant
                     )
                 }
@@ -283,7 +293,9 @@ fun ChatsHomeScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp)
+                // No FAB to clear any more (the header carries the actions),
+                // so the list only needs breathing room at the end.
+                contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 // Status, in plain words: reachable or not, and the lane —
                 // one slim line under the header. The chat list is the
@@ -345,13 +357,48 @@ fun ChatsHomeScreen(
 
                     conversations.isEmpty() -> {
                         item(key = "private_conversations_empty") {
-                            BitSeedEmptyState(
-                                title = stringResource(R.string.bitseed_empty_chats_title),
-                                body = stringResource(R.string.bitseed_empty_chats_body),
-                                actionLabel = stringResource(R.string.bitseed_empty_chats_action),
-                                onAction = onShowVerification,
-                                modifier = Modifier.padding(top = 36.dp, bottom = 24.dp)
-                            )
+                            if (joinedChannels.isEmpty()) {
+                                // First-run balance: with nothing else on the
+                                // home, centre the empty state in the space
+                                // below the section header (Signal-style
+                                // restraint — one calm cluster in the middle
+                                // of the screen) instead of jamming it at the
+                                // top over a void.
+                                Box(
+                                    modifier = Modifier.fillParentMaxHeight(0.7f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BitSeedEmptyState(
+                                        title = stringResource(
+                                            R.string.bitseed_empty_chats_title
+                                        ),
+                                        body = stringResource(
+                                            R.string.bitseed_empty_chats_body
+                                        ),
+                                        actionLabel = stringResource(
+                                            R.string.bitseed_empty_chats_action
+                                        ),
+                                        onAction = onShowVerification,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            } else {
+                                BitSeedEmptyState(
+                                    title = stringResource(
+                                        R.string.bitseed_empty_chats_title
+                                    ),
+                                    body = stringResource(
+                                        R.string.bitseed_empty_chats_body
+                                    ),
+                                    actionLabel = stringResource(
+                                        R.string.bitseed_empty_chats_action
+                                    ),
+                                    onAction = onShowVerification,
+                                    modifier = Modifier.padding(
+                                        top = 36.dp, bottom = 24.dp
+                                    )
+                                )
+                            }
                         }
                     }
 
@@ -498,26 +545,6 @@ fun ChatsHomeScreen(
                 .align(Alignment.BottomCenter)
                 .padding(16.dp)
         )
-
-        // Signature FAB: brand-green disc with the rings glyph. Opens the
-        // identity sheet — the add-a-peer flow, where a new contact is added
-        // by showing or scanning a QR code.
-        FloatingActionButton(
-            onClick = onShowVerification,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 24.dp),
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = Color.White
-        ) {
-            RingsGlyph(
-                color = Color.White,
-                modifier = Modifier
-                    .size(26.dp)
-                    .semantics { contentDescription = addPeerDescription }
-            )
-        }
     }
 
     pendingConversationDelete?.let { conversation ->

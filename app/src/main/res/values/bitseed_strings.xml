@@ -32,6 +32,7 @@
     <!-- App shell: Keet-pattern bottom tabs (Chats / Profile), Nearby room -->
     <string name="bitseed_tab_chats">Chats</string>
     <string name="bitseed_tab_profile">Profile</string>
+    <string name="bitseed_new_chat">New chat</string>
     <string name="bitseed_back">Back</string>
     <string name="bitseed_nearby_title">Nearby</string>
     <string name="bitseed_nearby_card_body">Everyone around you · no internet needed</string>

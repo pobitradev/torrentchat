@@ -1351,7 +1351,9 @@ private fun ConversationRow(
             theyFavoritedUs = theyFavoritedUs,
             isVerified = isVerified,
             isOffline = isOffline,
-            size = 50.dp,
+            // WhatsApp chat-row anatomy: the avatar carries the row at
+            // ~52dp, level with the two text lines beside it.
+            size = 52.dp,
             badge = {
                 when {
                     conversation.isConnected -> Icon(
@@ -1458,29 +1460,59 @@ private fun ConversationRow(
                 )
             }
             Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = messagePreview,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = BitchatFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = if (
-                        !conversation.draft.isNullOrBlank() ||
-                        conversation.unreadCount > 0
-                    ) {
-                        FontWeight.Medium
-                    } else {
-                        FontWeight.Normal
-                    }
-                ),
-                color = when {
-                    !conversation.draft.isNullOrBlank() ->
-                        MaterialTheme.colorScheme.tertiary
-                    conversation.unreadCount > 0 -> colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            // WhatsApp anatomy: an outgoing latest message carries its
+            // delivery ticks in the preview line (the same DeliveryStatusIcon
+            // the bubbles use, driven by the summary's real delivery state)
+            // instead of a "You:" prefix. The prefix stays as the fallback
+            // when no delivery state exists yet; drafts and incoming
+            // previews are unchanged. The semantics description above keeps
+            // the "You:" wording either way.
+            val previewStyle = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = BitchatFontFamily,
+                fontSize = 14.sp,
+                fontWeight = if (
+                    !conversation.draft.isNullOrBlank() ||
+                    conversation.unreadCount > 0
+                ) {
+                    FontWeight.Medium
+                } else {
+                    FontWeight.Normal
+                }
             )
+            val previewColor = when {
+                !conversation.draft.isNullOrBlank() ->
+                    MaterialTheme.colorScheme.tertiary
+                conversation.unreadCount > 0 -> colorScheme.onSurface
+                else -> colorScheme.onSurfaceVariant
+            }
+            val deliveryStatus = conversation.latestDeliveryStatus
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (
+                    conversation.latestMessageIsOutgoing &&
+                    conversation.draft.isNullOrBlank() &&
+                    deliveryStatus != null
+                ) {
+                    DeliveryStatusIcon(status = deliveryStatus)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = basePreview,
+                        style = previewStyle,
+                        color = previewColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Text(
+                        text = messagePreview,
+                        style = previewStyle,
+                        color = previewColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
 
         UnreadBadge(
