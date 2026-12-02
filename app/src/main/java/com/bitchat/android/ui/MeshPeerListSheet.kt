@@ -1127,7 +1127,15 @@ internal fun ConversationSwipeItem(
                 enableDismissFromStartToEnd = true,
                 enableDismissFromEndToStart = true,
                 onDismiss = onSwipeDismissed,
-                backgroundContent = {
+                backgroundContent = restGatedBackground@{
+                    // Rest state: draw nothing. The foreground row is
+                    // transparent (the card shell is this Surface), so an
+                    // always-drawn background would show through at rest —
+                    // the red delete wash over every resting row. The
+                    // background only exists while a swipe is in flight.
+                    if (dismissState.dismissDirection == SwipeToDismissBoxValue.Settled) {
+                        return@restGatedBackground
+                    }
                     val markRead = conversation.unreadCount > 0
                     val startToEnd =
                         dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd

@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
@@ -385,6 +387,26 @@ class ScreenRenderExportTest {
     // fed with synthetic sample data declared here and nowhere else.
     // ------------------------------------------------------------------
 
+    /** Static mirror of the home's filter chip (the production one is
+     *  file-private to ChatsHomeScreen; the sample only needs its face). */
+    @Composable
+    private fun SampleFilterChip(label: String, selected: Boolean) {
+        val colorScheme = MaterialTheme.colorScheme
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (selected) colorScheme.primary else colorScheme.surface,
+            border = if (selected) null else BorderStroke(1.dp, colorScheme.outlineVariant)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+            )
+        }
+    }
+
     @Composable
     private fun SampleChatsPopulated(viewModel: ChatViewModel) {
         val colorScheme = MaterialTheme.colorScheme
@@ -479,6 +501,53 @@ class ScreenRenderExportTest {
                     )
                 }
             }
+            // The pill search + filter chips, as ChatsHomeScreen composes
+            // them (static mirror — the sample list is not query-driven).
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 8.dp),
+                color = colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.bitseed_search_chats_hint),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SampleFilterChip(
+                    label = stringResource(R.string.bitseed_filter_all),
+                    selected = true
+                )
+                SampleFilterChip(
+                    label = stringResource(R.string.bitseed_filter_unread),
+                    selected = false
+                )
+                SampleFilterChip(
+                    label = stringResource(R.string.bitseed_filter_favorites),
+                    selected = false
+                )
+            }
             ConnectionStatusLine(
                 isOnline = true,
                 modifier = Modifier.padding(
@@ -553,7 +622,7 @@ class ScreenRenderExportTest {
                 meshService = viewModel.meshServiceFacade,
                 conversationKey = "render-thread",
                 contentPadding = PaddingValues(bottom = 92.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().bitseedWallpaper()
             )
             ChatInputSection(
                 modifier = Modifier.align(Alignment.BottomCenter),
