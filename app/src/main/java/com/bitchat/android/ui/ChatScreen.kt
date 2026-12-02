@@ -355,7 +355,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 currentUserNickname = nickname,
                 meshService = viewModel.meshServiceFacade,
                 mentionPeerIdentities = mentionPeerIdentities,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().bitseedWallpaper(),
                 conversationKey = conversationKey,
                 contentPadding = PaddingValues(
                     top = statusBarHeight + headerHeight + privacyPillReserve +

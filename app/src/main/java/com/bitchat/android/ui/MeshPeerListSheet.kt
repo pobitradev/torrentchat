@@ -1948,7 +1948,7 @@ fun PrivateChatSheet(
                         messages = messages,
                         currentUserNickname = nickname,
                         meshService = viewModel.meshServiceFacade,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).bitseedWallpaper(),
                         conversationKey = "dm:$peerID",
                         forceScrollToBottom = forceScrollToBottom,
                         onScrolledUpChanged = { isUp -> isScrolledUp = isUp },

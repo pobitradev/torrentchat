@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -196,6 +197,42 @@ fun ConnectionStatusLine(
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+/**
+ * The thread backdrop: Keet's doodle wallpaper translated into the brand's
+ * own mark — a staggered grid of faint rings, each with its centre dot, at
+ * whisper alpha. Drawn behind a message list only; the header and composer
+ * keep the plain background, and at 5% the bubbles stay the loudest thing
+ * on screen.
+ */
+@Composable
+fun Modifier.bitseedWallpaper(): Modifier {
+    val colorScheme = MaterialTheme.colorScheme
+    val ink = colorScheme.onSurface.copy(alpha = 0.05f)
+    return drawBehind {
+        val step = 92.dp.toPx()
+        val radius = 13.dp.toPx()
+        val dot = 2.2.dp.toPx()
+        val stroke = 1.4.dp.toPx()
+        var row = 0
+        var y = step / 2
+        while (y < size.height + step) {
+            var x = if (row % 2 == 0) step / 2 else step
+            while (x < size.width + step) {
+                drawCircle(
+                    color = ink,
+                    radius = radius,
+                    center = Offset(x, y),
+                    style = Stroke(width = stroke)
+                )
+                drawCircle(color = ink, radius = dot, center = Offset(x, y))
+                x += step
+            }
+            y += step
+            row++
         }
     }
 }
