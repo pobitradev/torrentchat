@@ -107,12 +107,15 @@ fun ProfileScreen(
     }
 
     val peerCount = connectedPeers.count { it != viewModel.myPeerID }
-    val statusText = when {
-        isConnected && peerCount > 0 -> stringResource(R.string.bitseed_status_stable)
-        isConnected -> stringResource(R.string.bitseed_status_searching)
-        else -> stringResource(R.string.bitseed_status_offline)
+    // The same plain status language as the Chats home: Online, or the
+    // whole story in one line when offline.
+    val statusOnline = isConnected || peerCount > 0
+    val statusText = if (statusOnline) {
+        stringResource(R.string.bitseed_status_online)
+    } else {
+        stringResource(R.string.bitseed_status_offline)
     }
-    val statusStable = isConnected && peerCount > 0
+    val statusStable = statusOnline
 
     Column(
         modifier = modifier
@@ -234,8 +237,8 @@ fun ProfileScreen(
 
         // Nearby doorway: the status pill in the header carries the live
         // line now, so this card is the room's door — its name, the same
-        // honest status as a subtitle, and a chevron. Tapping it opens the
-        // Nearby room it describes.
+        // plain room line the Chats home row carries, and a chevron.
+        // Tapping it opens the Nearby room it describes.
         ProfileCard(onClick = onOpenNearby) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
@@ -264,7 +267,7 @@ fun ProfileScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = statusText,
+                        text = stringResource(R.string.bitseed_nearby_card_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant
                     )

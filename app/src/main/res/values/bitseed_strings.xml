@@ -34,19 +34,19 @@
     <string name="bitseed_tab_profile">Profile</string>
     <string name="bitseed_back">Back</string>
     <string name="bitseed_nearby_title">Nearby</string>
-    <string name="bitseed_nearby_card_body">Open room — everyone around you, no internet needed</string>
+    <string name="bitseed_nearby_card_body">Everyone around you · no internet needed</string>
 
-    <!-- Profile screen (Keet pattern, v3 face) -->
-    <string name="bitseed_status_stable">Stable network</string>
-    <string name="bitseed_status_searching">Looking for people nearby</string>
+    <!-- Status, in plain words — one language on every screen -->
+    <string name="bitseed_status_online">Online</string>
+    <string name="bitseed_status_offline_word">Offline</string>
     <string name="bitseed_status_offline">Offline — mesh only</string>
     <string name="bitseed_profile_your_name">Your name</string>
     <string name="bitseed_profile_set_name">Set your name</string>
     <string name="bitseed_profile_name_unset_body">This device still uses an automatic name. Pick the name people will see.</string>
     <string name="bitseed_profile_private_mode">Private Mode</string>
-    <string name="bitseed_profile_private_mode_body">Turn on to hide app content when you don\'t want others to see your screen. Screenshots are blocked while this is on.</string>
+    <string name="bitseed_profile_private_mode_body">Hide app content from onlookers. Screenshots blocked.</string>
     <string name="bitseed_profile_bt_discovery">Bluetooth discovery</string>
-    <string name="bitseed_profile_bt_discovery_body">Find and chat with people nearby over Bluetooth, no internet needed. Both devices need this enabled to connect.</string>
+    <string name="bitseed_profile_bt_discovery_body">Chat with people nearby — no internet needed.</string>
     <string name="bitseed_profile_my_code">My code</string>
     <string name="bitseed_profile_places">Nearby places</string>
 

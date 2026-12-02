@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,10 +66,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The Chats home: the first screen after launch, in the approved BitsMsg v3
- * design and Keet's flow. Brand header, the seeder-arc status card, a doorway
- * into the public Nearby room, then the conversation cards (private chats,
- * then joined channels) — the same rows, swipe actions and states the network
- * sheet has always carried, promoted from a sheet to the app's face.
+ * design and Keet's flow. Brand header, one slim plain-words status line, a
+ * doorway into the public Nearby room, then the conversation cards (private
+ * chats, then joined channels) — the same rows, swipe actions and states the
+ * network sheet has always carried, promoted from a sheet to the app's face.
  *
  * Pure presentation: every action lands on the same ChatViewModel calls the
  * sheet used. The public mesh timeline is no longer here; it lives behind
@@ -87,6 +86,7 @@ fun ChatsHomeScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val connectedPeers by viewModel.connectedPeers.collectAsStateWithLifecycle()
+    val isConnected by viewModel.isConnected.collectAsStateWithLifecycle()
     val joinedChannels by viewModel.joinedChannels.collectAsStateWithLifecycle()
     val currentChannel by viewModel.currentChannel.collectAsStateWithLifecycle()
     val unreadChannelMessages by viewModel.unreadChannelMessages.collectAsStateWithLifecycle()
@@ -171,23 +171,22 @@ fun ChatsHomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
-                // Signature card: dotted seeder arc + live counts — nearby mesh
-                // peers, and the chats this device can carry for.
-                item(key = "seeder_arc_card") {
-                    SeederArcCard(
-                        nearbyCount = nearbyCount,
-                        chatCount = conversations.size + joinedChannels.size,
+                // Status, in plain words: reachable or not, and the lane —
+                // one slim line under the header. The chat list is the
+                // content; no machinery sits above it.
+                item(key = "status_line") {
+                    ConnectionStatusLine(
+                        isOnline = isConnected || nearbyCount > 0,
                         modifier = Modifier.padding(
-                            start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp
+                            start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp
                         )
                     )
                 }
 
                 // The public mesh room, demoted from home screen to a doorway:
-                // one card, real nearby count, the lane it travels on.
+                // one plain row, like a chat row.
                 item(key = "nearby_room") {
                     NearbyRoomCard(
-                        nearbyCount = nearbyCount,
                         onClick = onOpenNearby,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                     )
@@ -511,20 +510,19 @@ fun ChatsHomeScreen(
 }
 
 /**
- * The doorway into the public mesh room from the Chats home: a free-standing
- * card in the same family as the conversation cards, carrying the room's name,
- * its lane badge (transparency: this room travels over the local mesh) and the
- * real count of people in it right now.
+ * The doorway into the public mesh room from the Chats home: a plain row in
+ * the same family as the chat rows — the room's name and one plain line
+ * saying what it is. No lane badge, no counts; the status line above the
+ * list already says how you are connected.
  */
 @Composable
 internal fun NearbyRoomCard(
-    nearbyCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    // v0.5: same flat premium card family as the seeder card — hairline border,
-    // no shadow; the lane glyph sits in a soft disc instead of floating bare.
+    // v0.5: same flat premium card family as the conversation cards —
+    // hairline border, no shadow; the glyph sits in a soft disc.
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colorScheme.surface,
@@ -562,34 +560,12 @@ internal fun NearbyRoomCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_spec_routed),
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint = colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.bitseed_via_mesh) + " · " +
-                            pluralStringResource(
-                                R.plurals.bitseed_friends_nearby, nearbyCount, nearbyCount
-                            ),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 12.sp,
-                        color = colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 Text(
                     text = stringResource(R.string.bitseed_nearby_card_body),
                     style = MaterialTheme.typography.bodyMedium,
                     fontSize = 13.sp,
                     color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

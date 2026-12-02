@@ -677,10 +677,6 @@
         <item quantity="one">%d friend nearby</item>
         <item quantity="other">%d friends nearby</item>
     </plurals>
-    <plurals name="bitseed_seeding_for_chats">
-        <item quantity="one">seeding for %d chat</item>
-        <item quantity="other">seeding for %d chats</item>
-    </plurals>
     <!-- BitsMsg v3 layout pass: lane badges and brand affordances -->
     <string name="bitseed_via_mesh">via Mesh</string>
     <string name="bitseed_via_nostr">via Nostr</string>

@@ -1,6 +1,5 @@
 package com.bitchat.android.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -153,52 +151,50 @@ fun SeederArc(modifier: Modifier = Modifier) {
 }
 
 /**
- * Signature card at the top of the conversations list: the seeder arc over a live
- * status line. Counts are real — nearby peers come from the mesh layer and the chat
- * count is the conversations + joined channels this device can carry for.
+ * The one status readout, in plain words — the same line on the Chats home,
+ * in the network sheet, everywhere a status is shown. "Online" leads; the
+ * lane that carries you sits under it in small type. Offline says the whole
+ * thing in one line ("Offline — mesh only") because there is no live lane
+ * to name. No counts, no machinery: the chat list below is the content.
  */
 @Composable
-fun SeederArcCard(
-    nearbyCount: Int,
-    chatCount: Int,
+fun ConnectionStatusLine(
+    isOnline: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    // v0.5: flat premium surface — a hairline border instead of a shadow (shadows
-    // vanish on the near-black background anyway), and a real hierarchy inside:
-    // the arc, then the headline count, then one quiet status line.
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SeederArc(
-                modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(38.dp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .background(
+                    if (isOnline) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    CircleShape
+                )
+        )
+        if (isOnline) {
+            Column {
+                Text(
+                    text = stringResource(R.string.bitseed_status_online),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.bitseed_via_mesh),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
             Text(
-                text = pluralStringResource(
-                    R.plurals.bitseed_friends_nearby, nearbyCount, nearbyCount
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                color = colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = pluralStringResource(
-                    R.plurals.bitseed_seeding_for_chats, chatCount, chatCount
-                ).replaceFirstChar { it.uppercase() },
+                text = stringResource(R.string.bitseed_status_offline),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                color = colorScheme.onSurfaceVariant
             )
         }
     }

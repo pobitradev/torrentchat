@@ -1009,7 +1009,10 @@ private fun NearbyFloatingHeader(
                         tint = colorScheme.primary
                     )
                     Text(
-                        text = stringResource(R.string.bitseed_via_mesh),
+                        text = stringResource(
+                            if (isConnected) R.string.bitseed_status_online
+                            else R.string.bitseed_status_offline_word
+                        ) + " · " + stringResource(R.string.bitseed_via_mesh),
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
                         color = colorScheme.primary,

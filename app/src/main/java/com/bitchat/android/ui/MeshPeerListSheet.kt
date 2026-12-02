@@ -179,12 +179,11 @@ fun MeshPeerListSheet(
                         else -> visibleConnectedPeers.count { it != viewModel.myPeerID }
                     }
 
-                    // BitsMsg v3 signature card: dotted seeder arc + live counts —
-                    // nearby mesh peers, and the chats this device can carry for.
-                    item(key = "seeder_arc_card") {
-                        SeederArcCard(
-                            nearbyCount = connectedPeers.count { it != viewModel.myPeerID },
-                            chatCount = conversations.size + joinedChannels.size,
+                    // Status, in plain words — the same slim line the Chats
+                    // home carries under its header; no machinery on show.
+                    item(key = "status_line") {
+                        ConnectionStatusLine(
+                            isOnline = connectedPeers.any { it != viewModel.myPeerID },
                             modifier = Modifier.padding(
                                 start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp
                             )
@@ -1995,7 +1994,7 @@ fun PrivateChatSheet(
                         },
                         title = titleText,
                         // BitsMsg v3 messenger header: avatar initial plus a
-                        // lane badge naming the transport that carries this chat.
+                        // plain status line under the name.
                         avatarText = (displayName ?: titleText)
                             .trim()
                             .trimStart('#', '@')
@@ -2003,14 +2002,22 @@ fun PrivateChatSheet(
                             ?.uppercase()
                             ?: "#",
                         avatarColor = colorScheme.primary,
-                        subtitle = when {
-                            isNostrPeer || isNostrReachableFavorite ->
-                                stringResource(R.string.bitseed_via_nostr)
-                            isWifiAware ->
-                                stringResource(R.string.bitseed_via_wifi_direct)
-                            else ->
-                                stringResource(R.string.bitseed_via_mesh)
-                        },
+                        // Plain status under the name: reachable or not,
+                        // then the lane that carries this chat.
+                        subtitle = stringResource(
+                            if (isConnected || isNostrReachableFavorite) {
+                                R.string.bitseed_status_online
+                            } else {
+                                R.string.bitseed_status_offline_word
+                            }
+                        ) + " · " + stringResource(
+                            when {
+                                isNostrPeer || isNostrReachableFavorite ->
+                                    R.string.bitseed_via_nostr
+                                isWifiAware -> R.string.bitseed_via_wifi_direct
+                                else -> R.string.bitseed_via_mesh
+                            }
+                        ),
                         subtitleIconRes = conversationTransportIcon(
                             isReachedOverInternet = isNostrPeer || isNostrReachableFavorite,
                             isWifiAware = isWifiAware,
