@@ -212,9 +212,10 @@ fun ProfileScreen(
             // with an "@". Unclaimed, the line says so plainly, and a
             // claimed handle carries the short verification fingerprint.
             Spacer(modifier = Modifier.height(3.dp))
-            if (handleClaim != null) {
+            val claimSnapshot = handleClaim
+            if (claimSnapshot != null) {
                 Text(
-                    text = "@${handleClaim.handle}",
+                    text = "@${claimSnapshot.handle}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.primary
                 )
