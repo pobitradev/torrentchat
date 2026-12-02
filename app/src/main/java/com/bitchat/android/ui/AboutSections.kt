@@ -78,11 +78,14 @@ internal val SheetRowDividerInset = SheetRowHorizontal + SheetRowLeadingSlot + S
 internal val SheetRowSelectedDot = 12.dp
 
 /**
- * Two top-level views of the sheet: what the app is and how to drive it, versus the knobs.
+ * The sheet's views: what the app is and how to drive it, the plain knobs,
+ * and — one level below Settings, never a top-level tab — the technical
+ * controls (Keet's layering: simple on top, detailed underneath).
  */
 enum class AboutTab {
     Info,
     Settings,
+    Advanced,
 }
 
 /**
@@ -241,7 +244,10 @@ internal fun AboutTabBar(
             )
             AboutTabLabel(
                 text = stringResource(R.string.about_tab_settings),
-                isSelected = selected == AboutTab.Settings,
+                // Advanced lives under Settings, so the Settings tab stays
+                // lit while it is showing.
+                isSelected = selected == AboutTab.Settings ||
+                    selected == AboutTab.Advanced,
                 onClick = { onSelect(AboutTab.Settings) },
                 modifier = Modifier.weight(1f)
             )
