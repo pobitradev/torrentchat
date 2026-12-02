@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.bitchat.android.R
 import com.bitchat.android.model.BitchatMessage
 import com.bitchat.android.model.BitchatMessageType
+import com.bitchat.android.model.DeliveryStatus
 import com.bitchat.android.onboarding.NicknameSetupScreen
 import com.bitchat.android.service.MeshServiceHolder
 import com.bitchat.android.ui.theme.BitchatTheme
@@ -419,6 +420,7 @@ class ScreenRenderExportTest {
             minutesAgo: Long,
             connected: Boolean,
             outgoing: Boolean = false,
+            deliveryStatus: DeliveryStatus? = null,
             transport: DirectMessageTransport = DirectMessageTransport.MESH,
             nostrPubkey: String? = null
         ) = ConversationSummary(
@@ -430,6 +432,7 @@ class ScreenRenderExportTest {
             latestMessageType = BitchatMessageType.Message,
             latestMessagePreview = preview,
             latestMessageIsOutgoing = outgoing,
+            latestDeliveryStatus = deliveryStatus,
             transport = transport,
             nostrPubkey = nostrPubkey,
             identityAliases = setOf(id.lowercase()),
@@ -446,12 +449,23 @@ class ScreenRenderExportTest {
             summary(
                 "c0ffee254a01b302", "Mina",
                 "Sent you the list for tomorrow",
-                unread = 0, minutesAgo = 47, connected = true
+                unread = 0, minutesAgo = 47, connected = true, outgoing = true,
+                // Outgoing with a real delivered state, so the row draws the
+                // production delivery ticks instead of the "You:" fallback.
+                deliveryStatus = DeliveryStatus.Delivered(
+                    to = "Mina",
+                    at = Date(now - 47 * 60_000L)
+                )
             ),
             summary(
                 "c0ffee254a01b303", "Tania",
                 "See you at the boathouse",
-                unread = 0, minutesAgo = 180, connected = true, outgoing = true
+                unread = 0, minutesAgo = 180, connected = true, outgoing = true,
+                // Read state: both ticks render in the accent colour.
+                deliveryStatus = DeliveryStatus.Read(
+                    by = "Tania",
+                    at = Date(now - 180 * 60_000L)
+                )
             )
         )
         val offline = listOf(
