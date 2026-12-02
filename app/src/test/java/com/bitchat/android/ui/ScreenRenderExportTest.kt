@@ -308,7 +308,20 @@ class ScreenRenderExportTest {
                         // components, fed synthetic sample data that exists
                         // only inside this test — see the builders below.
                         5 -> if (viewModel != null) {
-                            SampleChatsPopulated(viewModel = viewModel)
+                            // The populated home inside the app shell, so the
+                            // review render shows the whole real screen —
+                            // bottom bar included (Pobitra, 2026-12-02: the
+                            // bare list render hid the menu).
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    SampleChatsPopulated(viewModel = viewModel)
+                                }
+                                BitsMsgBottomBar(
+                                    selected = HomeDestination.Chats,
+                                    chatsBadgeCount = 7,
+                                    onSelect = {}
+                                )
+                            }
                         }
                         6 -> if (viewModel != null) {
                             SampleChatThread(viewModel = viewModel)
