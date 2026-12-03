@@ -395,8 +395,8 @@ class ScreenRenderExportTest {
     // The production view model cannot be seeded with conversations from a
     // test (its state is private and store-backed), so these two screens
     // compose the SAME production components ChatsHomeScreen / ChatScreen
-    // compose — header, status line, Nearby row, section header, group
-    // labels, ConversationSwipeItem rows; MessagesList + ChatInputSection —
+    // compose — header, status line, Nearby row, section header,
+    // ConversationSwipeItem rows; MessagesList + ChatInputSection —
     // fed with synthetic sample data declared here and nowhere else.
     // ------------------------------------------------------------------
 
@@ -620,8 +620,11 @@ class ScreenRenderExportTest {
                 title = stringResource(R.string.conversations),
                 modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
             )
-            ConversationGroupLabel(text = stringResource(R.string.online_conversations))
-            online.forEach { conversation ->
+            // One single list in recency order, mirroring production:
+            // no Online/Offline group labels. The online fixtures are
+            // the most recent, so online + offline is already the
+            // recency order the home list would show.
+            (online + offline).forEach { conversation ->
                 ConversationSwipeItem(
                     conversation = conversation,
                     directPeerIdentityIDs = emptySet(),
@@ -631,18 +634,6 @@ class ScreenRenderExportTest {
                     onDeleteRequested = {},
                     onReadStateRequested = { _, _ -> },
                     presenceOverride = presenceOverrides[conversation.conversationID]
-                )
-            }
-            ConversationGroupLabel(text = stringResource(R.string.offline_conversations))
-            offline.forEach { conversation ->
-                ConversationSwipeItem(
-                    conversation = conversation,
-                    directPeerIdentityIDs = emptySet(),
-                    wifiAwareIdentityIDs = emptySet(),
-                    viewModel = viewModel,
-                    onPrivateChatStart = {},
-                    onDeleteRequested = {},
-                    onReadStateRequested = { _, _ -> }
                 )
             }
             Spacer(modifier = Modifier.padding(bottom = 24.dp))

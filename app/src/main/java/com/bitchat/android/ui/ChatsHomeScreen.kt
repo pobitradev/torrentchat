@@ -148,9 +148,6 @@ fun ChatsHomeScreen(
     val onlineConversations = remember(visibleConversations) {
         visibleConversations.filter(ConversationSummary::isConnected)
     }
-    val offlineConversations = remember(visibleConversations) {
-        visibleConversations.filterNot(ConversationSummary::isConnected)
-    }
     val homeScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val addPeerDescription = stringResource(R.string.bitseed_add_peer)
@@ -447,45 +444,14 @@ fun ChatsHomeScreen(
                     }
                 }
 
-                if (onlineConversations.isNotEmpty()) {
-                    item(key = "private_conversations_online_label") {
-                        ConversationGroupLabel(
-                            text = stringResource(R.string.online_conversations)
-                        )
-                    }
+                // One single conversation list in the order the
+                // conversations arrive (recency), like WhatsApp and
+                // Messenger — no Online/Offline grouping. Presence is
+                // carried by each row's mode badge and status strip,
+                // and by the Online now row above.
+                if (visibleConversations.isNotEmpty()) {
                     items(
-                        items = onlineConversations,
-                        key = { conversation ->
-                            "conversation:${conversation.conversationID}"
-                        }
-                    ) { conversation ->
-                        ConversationSwipeItem(
-                            conversation = conversation,
-                            directPeerIdentityIDs = directPeerIdentityIDs,
-                            wifiAwareIdentityIDs = wifiAwareIdentityIDs,
-                            viewModel = viewModel,
-                            onPrivateChatStart = { conversationID ->
-                                viewModel.showPrivateChatSheet(conversationID)
-                            },
-                            onDeleteRequested = { pendingConversationDelete = it },
-                            onReadStateRequested = { item, isRead ->
-                                homeScope.launch {
-                                    viewModel.setConversationRead(item.conversationID, isRead)
-                                }
-                            },
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                }
-
-                if (offlineConversations.isNotEmpty()) {
-                    item(key = "private_conversations_offline_label") {
-                        ConversationGroupLabel(
-                            text = stringResource(R.string.offline_conversations)
-                        )
-                    }
-                    items(
-                        items = offlineConversations,
+                        items = visibleConversations,
                         key = { conversation ->
                             "conversation:${conversation.conversationID}"
                         }
