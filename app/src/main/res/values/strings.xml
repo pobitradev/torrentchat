@@ -681,6 +681,10 @@
     <string name="bitseed_via_mesh">via Mesh</string>
     <string name="bitseed_via_nostr">via Nostr</string>
     <string name="bitseed_via_wifi_direct">via Wi-Fi Direct</string>
+    <!-- Two-mode presence: the internet word, the offline word, the circles-row header -->
+    <string name="bitseed_via_internet">via Internet</string>
+    <string name="bitseed_presence_offline">Offline</string>
+    <string name="bitseed_online_now">Online now</string>
     <string name="bitseed_mesh_channel">Mesh channel</string>
     <string name="bitseed_add_peer">Add a peer</string>
 </resources>

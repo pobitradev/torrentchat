@@ -309,6 +309,22 @@ fun ChatsHomeScreen(
                     )
                 }
 
+                // Online now: Messenger-style circles for everyone a mode
+                // currently reaches — round avatars with the green dot and
+                // their mode badge, above the conversation cards.
+                if (onlineConversations.isNotEmpty()) {
+                    item(key = "online_now_row") {
+                        OnlineNowRow(
+                            conversations = onlineConversations,
+                            viewModel = viewModel,
+                            onOpenConversation = { conversation ->
+                                viewModel.showPrivateChatSheet(conversation.conversationID)
+                            },
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
+
                 // The public mesh room, demoted from home screen to a doorway:
                 // one plain row, like a chat row.
                 item(key = "nearby_room") {

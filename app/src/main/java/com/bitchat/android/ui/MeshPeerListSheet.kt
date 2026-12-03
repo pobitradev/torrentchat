@@ -1060,7 +1060,11 @@ internal fun ConversationSwipeItem(
     onPrivateChatStart: (String) -> Unit,
     onDeleteRequested: (ConversationSummary) -> Unit,
     onReadStateRequested: (ConversationSummary, Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Presence seam: null derives the presence from the summary
+    // (see ConversationSummary.peerPresence); tests and future presence
+    // sources pass an explicit value.
+    presenceOverride: PeerPresence? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val hapticFeedback = LocalHapticFeedback.current
@@ -1192,6 +1196,7 @@ internal fun ConversationSwipeItem(
                     theyFavoritedUs = theyFavoritedUs,
                     isVerified = isVerified,
                     deleteDescription = deleteDescription,
+                    presenceOverride = presenceOverride,
                     onClick = { onPrivateChatStart(conversation.conversationID) },
                     onTogglePinned = {
                         viewModel.toggleConversationPinned(conversation.conversationID)
@@ -1218,6 +1223,7 @@ private fun ConversationRow(
     theyFavoritedUs: Boolean,
     isVerified: Boolean,
     deleteDescription: String,
+    presenceOverride: PeerPresence? = null,
     onClick: () -> Unit,
     onTogglePinned: () -> Unit,
     onToggleMuted: () -> Unit,
@@ -1272,8 +1278,11 @@ private fun ConversationRow(
     val peerIdentity = conversation.nostrPubkey
         ?.let(viewModel::peerIdentityForNostrPubkey)
         ?: viewModel.peerIdentityForMeshPeer(conversation.conversationID)
+    // Two-mode presence (PeerPresence.kt): drives the avatar's online dot,
+    // its mode badge and the status strip under the preview.
+    val presence = presenceOverride ?: conversation.peerPresence()
     // Offline peers lose their identity colour so they read as inactive at a glance.
-    val isOffline = !conversation.isConnected
+    val isOffline = !presence.isOnline
     val assignedColor = if (isOffline) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else {
@@ -1344,49 +1353,31 @@ private fun ConversationRow(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PeerAvatar(
-            name = baseNameRaw,
-            color = assignedColor,
-            isFavorite = isFavorite,
-            theyFavoritedUs = theyFavoritedUs,
-            isVerified = isVerified,
-            isOffline = isOffline,
-            // WhatsApp chat-row anatomy: the avatar carries the row at
-            // ~52dp, level with the two text lines beside it.
-            size = 52.dp,
-            badge = {
-                when {
-                    conversation.isConnected -> Icon(
-                        painter = painterResource(
-                            conversationTransportIcon(
-                                isReachedOverInternet = false,
-                                isWifiAware = isWifiAware,
-                                isDirect = isDirect
-                            )
-                        ),
-                        contentDescription = connectionDescription,
-                        modifier = Modifier.size(13.dp),
-                        tint = colorScheme.primary
-                    )
-
-                    conversation.transport == DirectMessageTransport.NOSTR -> Icon(
-                        painter = painterResource(R.drawable.ic_spec_globe),
-                        contentDescription = stringResource(
-                            R.string.offline_reachable_via_nostr
-                        ),
-                        modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    else -> Icon(
-                        imageVector = Icons.Outlined.Circle,
-                        contentDescription = stringResource(R.string.offline_not_in_mesh),
-                        modifier = Modifier.size(11.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        )
+        // The avatar cluster: the plain avatar, the online dot on its
+        // bottom-end edge (green while either mode reaches this peer, grey
+        // while neither does) and the single mode badge on the bottom-start
+        // corner. The dot never carries the mode — the badge does.
+        Box {
+            PeerAvatar(
+                name = baseNameRaw,
+                color = assignedColor,
+                isFavorite = isFavorite,
+                theyFavoritedUs = theyFavoritedUs,
+                isVerified = isVerified,
+                isOffline = isOffline,
+                // WhatsApp chat-row anatomy: the avatar carries the row at
+                // ~52dp, level with the two text lines beside it.
+                size = 52.dp
+            )
+            PresenceDot(
+                isOnline = presence.isOnline,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
+            PresenceModeBadge(
+                presence = presence,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -1513,6 +1504,10 @@ private fun ConversationRow(
                     )
                 }
             }
+            // The transparency strip: the dot and the mode in plain words
+            // — "via Internet", "via Mesh", "Offline".
+            Spacer(modifier = Modifier.height(4.dp))
+            PresenceStatusStrip(presence = presence)
         }
 
         UnreadBadge(

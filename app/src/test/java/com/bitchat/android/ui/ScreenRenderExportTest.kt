@@ -468,7 +468,11 @@ class ScreenRenderExportTest {
                 deliveryStatus = DeliveryStatus.Delivered(
                     to = "Mina",
                     at = Date(now - 47 * 60_000L)
-                )
+                ),
+                // Internet lane only: a live Nostr conversation resolves to
+                // the Internet presence lane on its own (see peerPresence).
+                transport = DirectMessageTransport.NOSTR,
+                nostrPubkey = "a".repeat(64)
             ),
             summary(
                 "c0ffee254a01b303", "Tania",
@@ -494,6 +498,16 @@ class ScreenRenderExportTest {
                 "Ok, done",
                 unread = 0, minutesAgo = 2_880, connected = false
             )
+        )
+
+        // Presence fixtures: Rafi resolves to Mesh from his summary alone
+        // (mesh transport, live) and Mina to Internet (Nostr transport,
+        // live). Tania stands for the contact BOTH modes reach: a summary
+        // cannot express that today, so she rides the presenceOverride
+        // seam — and per the priority rule the Internet badge wins, since
+        // Internet is the most stable mode. Kamal and Nusrat are offline.
+        val presenceOverrides = mapOf(
+            "c0ffee254a01b303" to PeerPresence.INTERNET
         )
 
         Column(
@@ -587,6 +601,16 @@ class ScreenRenderExportTest {
                     start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp
                 )
             )
+            OnlineNowRow(
+                conversations = online,
+                viewModel = viewModel,
+                onOpenConversation = {},
+                presenceFor = { conversation ->
+                    presenceOverrides[conversation.conversationID]
+                        ?: conversation.peerPresence()
+                },
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
             NearbyRoomCard(
                 onClick = {},
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -605,7 +629,8 @@ class ScreenRenderExportTest {
                     viewModel = viewModel,
                     onPrivateChatStart = {},
                     onDeleteRequested = {},
-                    onReadStateRequested = { _, _ -> }
+                    onReadStateRequested = { _, _ -> },
+                    presenceOverride = presenceOverrides[conversation.conversationID]
                 )
             }
             ConversationGroupLabel(text = stringResource(R.string.offline_conversations))
