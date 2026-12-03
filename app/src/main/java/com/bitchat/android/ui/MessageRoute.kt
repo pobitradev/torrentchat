@@ -29,7 +29,7 @@ import com.bitchat.android.ui.theme.BitchatFontFamily
  * message whose transport cannot be evidenced resolves to null and renders
  * no label at all — the UI never guesses a lane.
  */
-internal enum class MessageRoute {
+enum class MessageRoute {
     MESH,
     INTERNET,
     INTERNET_TORRENT;

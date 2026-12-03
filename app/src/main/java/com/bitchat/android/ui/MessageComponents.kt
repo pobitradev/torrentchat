@@ -337,6 +337,9 @@ fun MessagesList(
     }
 
     val layoutDirection = LocalLayoutDirection.current
+    // Hoisted out of the LazyColumn scope below: remember() is a @Composable
+    // call and cannot live inside the LazyListScope DSL block.
+    val threadRows = remember(messages) { buildThreadRows(messages) }
     LazyColumn(
         state = listState,
         // Wider side gutters than the old 12.dp: the redesign trades a little line length for
@@ -357,7 +360,6 @@ fun MessagesList(
         // day's first message — reversed for display. Reversal lands each
         // separator visually above its day, and grouping still resolves
         // against the original chronological list via the row's index.
-        val threadRows = remember(messages) { buildThreadRows(messages) }
         itemsIndexed(
             items = threadRows.asReversed(),
             key = { _, row -> row.key }

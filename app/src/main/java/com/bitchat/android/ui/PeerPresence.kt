@@ -56,7 +56,7 @@ import com.bitchat.android.ui.theme.colorForPeer
  * concern, not a chats-list presence state — the seam for it is the
  * resolver below, which is where sub-route reachability would fold in.
  */
-internal enum class PeerPresence {
+enum class PeerPresence {
     OFFLINE,
     MESH,
     INTERNET;
