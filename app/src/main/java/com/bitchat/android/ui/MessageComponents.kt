@@ -88,6 +88,8 @@ import com.bitchat.android.ui.theme.MessageBodyTextStyle
 import com.bitchat.android.ui.theme.MessageSenderTextStyle
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 
@@ -235,7 +237,17 @@ fun MessagesList(
     onNicknameClick: ((String) -> Unit)? = null,
     onMessageLongPress: ((BitchatMessage) -> Unit)? = null,
     onCancelTransfer: ((BitchatMessage) -> Unit)? = null,
-    onImageClick: ((String, List<String>, Int) -> Unit)? = null
+    onImageClick: ((String, List<String>, Int) -> Unit)? = null,
+    /**
+     * The known transport of the conversation on screen, feeding the
+     * per-message route labels (see [BitchatMessage.messageRoute]). Null
+     * when the caller does not know it: messages then label only from
+     * their own evidence, and unknown routes render no label.
+     */
+    conversationRoute: MessageRoute? = null,
+    /** Fixture/test seam: an explicit route per message id, where the
+     *  data model cannot express one yet (the torrent sub-route). */
+    routeOverrides: Map<String, MessageRoute> = emptyMap()
 ) {
     val resolvedMentionPeerIdentities = mentionPeerIdentities
         ?: rememberMentionPeerIdentities(messages, conversationKey = conversationKey)
@@ -341,15 +353,20 @@ fun MessagesList(
         modifier = modifier,
         reverseLayout = true
     ) {
-        val reversed = messages.asReversed()
+        // Chronological rows — messages plus a day separator ahead of each
+        // day's first message — reversed for display. Reversal lands each
+        // separator visually above its day, and grouping still resolves
+        // against the original chronological list via the row's index.
+        val threadRows = remember(messages) { buildThreadRows(messages) }
         itemsIndexed(
-            items = reversed,
-            key = { _, message -> message.id }
-        ) { reversedIndex, message ->
-            // reverseLayout renders index 0 at the bottom, so the chronological predecessor of
-            // this row lives at a *higher* original index offset. Resolve against the original
-            // list rather than the reversed view to keep the grouping logic readable.
-            val originalIndex = messages.lastIndex - reversedIndex
+            items = threadRows.asReversed(),
+            key = { _, row -> row.key }
+        ) { _, row ->
+          when (row) {
+            is ThreadRow.Day -> DaySeparator(date = row.date)
+            is ThreadRow.Message -> {
+            val message = row.message
+            val originalIndex = row.originalIndex
             val previous = messages.getOrNull(originalIndex - 1)
             val isGrouped = MessageGrouping.shouldGroup(previous, message)
 
@@ -388,6 +405,10 @@ fun MessagesList(
                 onMessageLongPress = onMessageLongPress,
                 onCancelTransfer = onCancelTransfer,
                 onImageClick = onImageClick,
+                route = message.messageRoute(
+                    conversationRoute = conversationRoute,
+                    routeOverride = routeOverrides[message.id]
+                ),
                 modifier = Modifier
                     // Animates the shift when a neighbour is inserted or removed: this is what
                     // makes the conversation glide up instead of jumping.
@@ -399,6 +420,100 @@ fun MessagesList(
                         fadeOutSpec = MessageFadeOutSpec
                     )
                     .then(entryModifier)
+            )
+            }
+          }
+        }
+    }
+}
+
+/**
+ * One row of the thread list: a message, or the day separator standing
+ * ahead of a day's first message.
+ */
+private sealed interface ThreadRow {
+    val key: String
+
+    data class Day(val date: Date) : ThreadRow {
+        override val key: String get() = "day:${date.time}"
+    }
+
+    data class Message(
+        val message: BitchatMessage,
+        val originalIndex: Int
+    ) : ThreadRow {
+        override val key: String get() = message.id
+    }
+}
+
+/** Chronological rows for [messages]: a [ThreadRow.Day] ahead of each day's first message. */
+private fun buildThreadRows(messages: List<BitchatMessage>): List<ThreadRow> {
+    if (messages.isEmpty()) return emptyList()
+    val rows = ArrayList<ThreadRow>(messages.size + 4)
+    var currentDayStart: Long? = null
+    messages.forEachIndexed { index, message ->
+        val dayStart = dayStartMillis(message.timestamp)
+        if (dayStart != currentDayStart) {
+            currentDayStart = dayStart
+            rows += ThreadRow.Day(Date(dayStart))
+        }
+        rows += ThreadRow.Message(message, index)
+    }
+    return rows
+}
+
+private fun dayStartMillis(date: Date): Long {
+    val calendar = Calendar.getInstance()
+    calendar.time = date
+    calendar.set(Calendar.HOUR_OF_DAY, 0)
+    calendar.set(Calendar.MINUTE, 0)
+    calendar.set(Calendar.SECOND, 0)
+    calendar.set(Calendar.MILLISECOND, 0)
+    return calendar.timeInMillis
+}
+
+/**
+ * The day separator: a centred quiet pill — the same treatment as system
+ * lines — reading "Today", "Yesterday", or the date itself.
+ */
+@Composable
+private fun DaySeparator(date: Date, modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    val dayStart = remember(date) { dayStartMillis(date) }
+    val todayStart = remember { dayStartMillis(Date()) }
+    val yesterdayStart = remember {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, -1)
+        dayStartMillis(calendar.time)
+    }
+    val dateLabel = remember(date) {
+        SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(date)
+    }
+    val label = when (dayStart) {
+        todayStart -> stringResource(R.string.bitseed_day_today)
+        yesterdayStart -> stringResource(R.string.bitseed_day_yesterday)
+        else -> dateLabel
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = colorScheme.surfaceVariant,
+            shadowElevation = 1.dp
+        ) {
+            Text(
+                text = label,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                fontFamily = BitchatFontFamily,
+                fontSize = 11.sp,
+                color = colorScheme.onSurfaceVariant,
+                style = ChatVisualTokens.SystemActionStyle.copy(
+                    color = colorScheme.onSurfaceVariant
+                )
             )
         }
     }
@@ -421,6 +536,13 @@ fun MessageItem(
     onMessageLongPress: ((BitchatMessage) -> Unit)? = null,
     onCancelTransfer: ((BitchatMessage) -> Unit)? = null,
     onImageClick: ((String, List<String>, Int) -> Unit)? = null,
+    /**
+     * The lane this message travelled, resolved by the caller (see
+     * [BitchatMessage.messageRoute]). Rendered as the small muted label
+     * under the bubble; null renders nothing — an unknown route is never
+     * guessed at.
+     */
+    route: MessageRoute? = null,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -499,6 +621,31 @@ fun MessageItem(
                 ) {
                     DeliveryStatusIcon(status = status)
                 }
+            }
+        }
+
+        // Per-message route label: the small muted line under the bubble
+        // naming the lane this message travelled, aligned to the bubble's
+        // side. Own messages keep their timestamp and delivery ticks inside
+        // the bubble (see BubbleTextMessageLayout); the route joins them
+        // here. System lines are narration, not messages, and never label.
+        if (route != null && message.sender != "system") {
+            val routeIsSelf = message.isFromSelf(currentUserNickname, meshService.myPeerID)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 2.dp,
+                        start = if (routeIsSelf) 0.dp else 4.dp,
+                        end = if (routeIsSelf) 4.dp else 0.dp
+                    ),
+                contentAlignment = if (routeIsSelf) {
+                    Alignment.CenterEnd
+                } else {
+                    Alignment.CenterStart
+                }
+            ) {
+                MessageRouteLabel(route = route)
             }
         }
 

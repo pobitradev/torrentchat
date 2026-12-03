@@ -437,6 +437,14 @@ fun ConversationHeader(
     avatarColor: Color = Color.Unspecified,
     subtitle: String? = null,
     @DrawableRes subtitleIconRes: Int? = null,
+    /**
+     * Two-mode presence for a private conversation. When given, it replaces
+     * the [subtitle] lane badge: the avatar gains the chats list's online
+     * dot and single mode badge on its corners, and the line under the name
+     * reads "Online · via Internet" / "Online · via Mesh" / "Offline" (see
+     * [PresenceStatusText]). Channels keep the plain [subtitle] form.
+     */
+    presence: PeerPresence? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -458,18 +466,34 @@ fun ConversationHeader(
                 // messenger the user already knows — not a bare transport glyph.
                 val resolvedAvatarColor =
                     if (avatarColor == Color.Unspecified) colorScheme.primary else avatarColor
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(resolvedAvatarColor.copy(alpha = 0.18f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = avatarText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = resolvedAvatarColor
-                    )
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(resolvedAvatarColor.copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = avatarText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = resolvedAvatarColor
+                        )
+                    }
+                    // Presence, in the chats list's language: the online dot on
+                    // one corner of the avatar, the single mode badge on the
+                    // other — never two badges, never a coloured dot per mode.
+                    if (presence != null) {
+                        PresenceDot(
+                            isOnline = presence.isOnline,
+                            dotSize = 8.dp,
+                            modifier = Modifier.align(Alignment.BottomEnd)
+                        )
+                        PresenceModeBadge(
+                            presence = presence,
+                            modifier = Modifier.align(Alignment.BottomStart)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
             } else {
@@ -511,7 +535,20 @@ fun ConversationHeader(
                     )
                 )
 
-                if (subtitle != null) {
+                if (presence != null) {
+                    // Presence line: the dot and badge on the avatar carry the
+                    // colour; the words stay muted, exactly as in the chats
+                    // list's status strip.
+                    Text(
+                        text = PresenceStatusText(presence),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = 12.sp,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = if (onTitleClick != null) 6.dp else 0.dp)
+                    )
+                } else if (subtitle != null) {
                     // Lane badge: which transport carries this conversation, in the
                     // brand green, under the name — the mockup's status line.
                     Row(

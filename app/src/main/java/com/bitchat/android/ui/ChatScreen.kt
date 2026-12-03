@@ -357,6 +357,15 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 mentionPeerIdentities = mentionPeerIdentities,
                 modifier = Modifier.fillMaxSize().bitseedWallpaper(),
                 conversationKey = conversationKey,
+                // The lane of the timeline on screen, for the per-message
+                // route labels: mesh channels and the mesh timeline travel
+                // via Mesh; location (geohash) channels ride Nostr, which
+                // is the internet lane.
+                conversationRoute = when {
+                    currentChannel != null -> MessageRoute.MESH
+                    selectedLocationChannel is ChannelID.Location -> MessageRoute.INTERNET
+                    else -> MessageRoute.MESH
+                },
                 contentPadding = PaddingValues(
                     top = statusBarHeight + headerHeight + privacyPillReserve +
                         (if (showNotesStrip) notesStripHeight else 0.dp),

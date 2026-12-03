@@ -685,6 +685,11 @@
     <string name="bitseed_via_internet">via Internet</string>
     <string name="bitseed_presence_offline">Offline</string>
     <string name="bitseed_online_now">Online now</string>
+    <!-- Per-message route labels: the torrent lane is a sub-route of Internet -->
+    <string name="bitseed_via_internet_torrent">via Internet · Torrent</string>
+    <!-- Chat thread day separators -->
+    <string name="bitseed_day_today">Today</string>
+    <string name="bitseed_day_yesterday">Yesterday</string>
     <string name="bitseed_mesh_channel">Mesh channel</string>
     <string name="bitseed_add_peer">Add a peer</string>
 </resources>

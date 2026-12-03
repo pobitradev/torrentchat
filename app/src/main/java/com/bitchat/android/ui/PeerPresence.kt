@@ -210,6 +210,21 @@ internal fun PresenceStatusStrip(
 }
 
 /**
+ * The presence line for a conversation header, in the same words as the
+ * chats list: "Online · via Internet", "Online · via Mesh", or simply
+ * "Offline". The header's avatar carries the dot and the mode badge; this
+ * is the same fact in plain words under the name.
+ */
+@Composable
+internal fun PresenceStatusText(presence: PeerPresence): String = when (presence) {
+    PeerPresence.OFFLINE -> stringResource(R.string.bitseed_presence_offline)
+    PeerPresence.MESH -> stringResource(R.string.bitseed_status_online) +
+        " · " + stringResource(R.string.bitseed_via_mesh)
+    PeerPresence.INTERNET -> stringResource(R.string.bitseed_status_online) +
+        " · " + stringResource(R.string.bitseed_via_internet)
+}
+
+/**
  * The "Online now" circles row at the top of the Chats home, Messenger-style:
  * every currently reachable contact as a round avatar with the green online
  * dot on its edge and its single mode badge on the corner, first name below.

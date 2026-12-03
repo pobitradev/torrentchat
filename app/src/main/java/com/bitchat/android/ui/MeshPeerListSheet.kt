@@ -1864,6 +1864,26 @@ fun PrivateChatSheet(
     val isNostrReachableFavorite =
         !isConnected && favoriteRelationship?.isMutual == true && favoriteRelationship.peerNostrPublicKey != null
 
+    // Two-mode presence for the header, in the chats list's model: the
+    // internet lane (a Nostr peer, or a mutual favorite reachable over
+    // Nostr) owns the badge over the local lane, and a peer on neither
+    // lane is simply offline. Wi-Fi Direct and direct links are local
+    // lanes, so they read as Mesh here; the transport glyph in the
+    // people list keeps the finer detail.
+    val headerPresence = when {
+        !(isConnected || isNostrReachableFavorite) -> PeerPresence.OFFLINE
+        isNostrPeer || isNostrReachableFavorite -> PeerPresence.INTERNET
+        else -> PeerPresence.MESH
+    }
+    // The lane this conversation's messages travel, for the per-message
+    // route labels. Independent of reachability: a queued message to an
+    // offline mesh peer still travels via Mesh when it goes.
+    val conversationRoute = if (isNostrPeer || isNostrReachableFavorite) {
+        MessageRoute.INTERNET
+    } else {
+        MessageRoute.MESH
+    }
+
     // Compute display name and title text reactively
     val displayName = remember(peerID, peerNicknames, favoriteRelationship) {
         peerNicknames[peerID]
@@ -1985,6 +2005,7 @@ fun PrivateChatSheet(
                         meshService = viewModel.meshServiceFacade,
                         modifier = Modifier.weight(1f).bitseedWallpaper(),
                         conversationKey = "dm:$peerID",
+                        conversationRoute = conversationRoute,
                         forceScrollToBottom = forceScrollToBottom,
                         onScrolledUpChanged = { isUp -> isScrolledUp = isUp },
                         onNicknameClick = { /* handle mention */ },
@@ -2077,27 +2098,11 @@ fun PrivateChatSheet(
                             ?.uppercase()
                             ?: "#",
                         avatarColor = colorScheme.primary,
-                        // Plain status under the name: reachable or not,
-                        // then the lane that carries this chat.
-                        subtitle = stringResource(
-                            if (isConnected || isNostrReachableFavorite) {
-                                R.string.bitseed_status_online
-                            } else {
-                                R.string.bitseed_status_offline_word
-                            }
-                        ) + " · " + stringResource(
-                            when {
-                                isNostrPeer || isNostrReachableFavorite ->
-                                    R.string.bitseed_via_nostr
-                                isWifiAware -> R.string.bitseed_via_wifi_direct
-                                else -> R.string.bitseed_via_mesh
-                            }
-                        ),
-                        subtitleIconRes = conversationTransportIcon(
-                            isReachedOverInternet = isNostrPeer || isNostrReachableFavorite,
-                            isWifiAware = isWifiAware,
-                            isDirect = isDirect
-                        )
+                        // Presence under the name, in the chats list's
+                        // two-mode language: "Online · via Internet",
+                        // "Online · via Mesh", or "Offline" — the Nostr
+                        // lane reads as Internet, per the presence model.
+                        presence = headerPresence
                     ) {
                         ConversationHeaderAction(
                             onClick = { viewModel.toggleFavorite(peerID) },

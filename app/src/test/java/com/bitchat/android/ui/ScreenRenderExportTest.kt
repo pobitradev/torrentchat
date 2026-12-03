@@ -12,12 +12,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -45,6 +48,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.R
+import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.model.BitchatMessage
 import com.bitchat.android.model.BitchatMessageType
 import com.bitchat.android.model.DeliveryStatus
@@ -646,54 +650,136 @@ class ScreenRenderExportTest {
         val nickname = viewModel.nickname.value
         val now = System.currentTimeMillis()
 
-        fun msg(sender: String, content: String, minutesAgo: Long) = BitchatMessage(
+        fun msg(
+            sender: String,
+            content: String,
+            minutesAgo: Long,
+            id: String? = null,
+            nostrPubkey: String? = null,
+            deliveryStatus: DeliveryStatus? = null
+        ) = BitchatMessage(
+            id = id ?: java.util.UUID.randomUUID().toString().uppercase(),
             sender = sender,
             content = content,
             timestamp = Date(now - minutesAgo * 60_000L),
-            isPrivate = false
+            isPrivate = true,
+            senderNostrPubkey = nostrPubkey,
+            deliveryStatus = deliveryStatus
         )
 
-        // A channel-style thread: two peers and the user, grouped runs from
-        // the same sender, own messages on the end side.
+        // A 1:1 private conversation with Mina, who is online via Internet.
+        // Her messages carry her Nostr pubkey — the internet lane's own
+        // evidence — and the user's carry real delivery states so the
+        // ticks render. The conversation spans two days so the day
+        // separator shows. One of her messages rides the route-override
+        // seam as "via Internet · Torrent": the torrent lane has no
+        // transport behind it yet, so the seam is the only honest way to
+        // state that route today.
+        val minaPubkey = "a".repeat(64)
+        val torrentMessageId = "render-torrent-message"
         val messages = listOf(
-            msg("Mina", "Morning! Signal is back near the river gate", 32),
-            msg("Mina", "Two boats are crossing today", 31),
-            msg("Rafi", "I can carry messages to the north bank", 24),
-            msg(nickname, "Perfect — I have three letters for the clinic", 18),
-            msg(nickname, "And one parcel for the school", 17),
-            msg("Mina", "Leave them with me before noon", 9)
+            msg("Mina", "Signal is back near the river gate", 1_505, nostrPubkey = minaPubkey),
+            msg(
+                nickname, "Good — the clinic run is back on then", 1_500,
+                deliveryStatus = DeliveryStatus.Delivered(
+                    to = "Mina",
+                    at = Date(now - 1_500 * 60_000L)
+                )
+            ),
+            msg("Mina", "Morning! Two boats are crossing today", 32, nostrPubkey = minaPubkey),
+            msg(
+                "Mina", "Sending you the harbour chart for the school run", 30,
+                id = torrentMessageId, nostrPubkey = minaPubkey
+            ),
+            msg(
+                nickname, "Perfect — I have three letters for the clinic", 18,
+                deliveryStatus = DeliveryStatus.Read(
+                    by = "Mina",
+                    at = Date(now - 18 * 60_000L)
+                )
+            ),
+            msg(
+                nickname, "And one parcel for the school", 17,
+                deliveryStatus = DeliveryStatus.Read(
+                    by = "Mina",
+                    at = Date(now - 17 * 60_000L)
+                )
+            ),
+            msg("Mina", "Leave them with me before noon", 9, nostrPubkey = minaPubkey)
         )
 
+        // The thread as PrivateChatSheet composes it: the presence header
+        // over a column of privacy pill, message list and composer.
         Box(modifier = Modifier.fillMaxSize()) {
-            MessagesList(
-                messages = messages,
-                currentUserNickname = nickname,
-                meshService = viewModel.meshServiceFacade,
-                conversationKey = "render-thread",
-                contentPadding = PaddingValues(bottom = 92.dp),
-                modifier = Modifier.fillMaxSize().bitseedWallpaper()
-            )
-            ChatInputSection(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                messageText = TextFieldValue(""),
-                onMessageTextChange = {},
-                onSend = {},
-                onSendVoiceNote = { _, _, _ -> },
-                onSendImageNote = { _, _, _ -> },
-                onSendFileNote = { _, _, _ -> },
-                showCommandSuggestions = false,
-                commandSuggestions = emptyList(),
-                showMentionSuggestions = false,
-                mentionSuggestions = emptyList(),
-                onCommandSuggestionClick = {},
-                onMentionSuggestionClick = {},
-                selectedPrivatePeer = null,
-                currentChannel = "general",
-                nickname = nickname,
-                colorScheme = colorScheme,
-                showMediaButtons = true,
-                recorderFactory = viewModel::createVoiceRecorder
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                Spacer(modifier = Modifier.height(ConversationHeaderHeight))
+                HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, bottom = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    NoServerPill()
+                }
+                MessagesList(
+                    messages = messages,
+                    currentUserNickname = nickname,
+                    meshService = viewModel.meshServiceFacade,
+                    modifier = Modifier.weight(1f).bitseedWallpaper(),
+                    conversationKey = "render-thread",
+                    conversationRoute = MessageRoute.INTERNET,
+                    routeOverrides = mapOf(
+                        torrentMessageId to MessageRoute.INTERNET_TORRENT
+                    )
+                )
+                ChatInputSection(
+                    messageText = TextFieldValue(""),
+                    onMessageTextChange = {},
+                    onSend = {},
+                    onSendVoiceNote = { _, _, _ -> },
+                    onSendImageNote = { _, _, _ -> },
+                    onSendFileNote = { _, _, _ -> },
+                    showCommandSuggestions = false,
+                    commandSuggestions = emptyList(),
+                    showMentionSuggestions = false,
+                    mentionSuggestions = emptyList(),
+                    onCommandSuggestionClick = {},
+                    onMentionSuggestionClick = {},
+                    selectedPrivatePeer = "Mina",
+                    currentChannel = null,
+                    nickname = nickname,
+                    colorScheme = colorScheme,
+                    showMediaButtons = true,
+                    recorderFactory = viewModel::createVoiceRecorder
+                )
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter),
+                color = colorScheme.background
+            ) {
+                ConversationHeader(
+                    leadingIconRes = R.drawable.ic_spec_globe,
+                    leadingIconTint = colorScheme.primary,
+                    title = "Mina",
+                    avatarText = "M",
+                    avatarColor = colorScheme.primary,
+                    presence = PeerPresence.INTERNET
+                ) {
+                    ConversationHeaderAction(
+                        onClick = {},
+                        contentDescription = null
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_spec_star),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = colorScheme.onSurfaceVariant
+                        )
+                    }
+                    CloseButton(onClick = {})
+                }
+            }
         }
     }
 }
