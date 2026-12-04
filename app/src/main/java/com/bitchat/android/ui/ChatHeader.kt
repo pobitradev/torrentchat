@@ -28,6 +28,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -454,6 +456,18 @@ fun ConversationHeader(
         modifier = modifier
             .fillMaxWidth()
             .height(ConversationHeaderHeight)
+            // A subtle hairline under the header in the surface-variant
+            // tone. Drawn rather than laid out, so the reserved header
+            // height (ConversationHeaderHeight) is unchanged for callers.
+            .drawBehind {
+                val strokeWidth = 1.dp.toPx()
+                drawLine(
+                    color = colorScheme.surfaceVariant,
+                    start = Offset(0f, size.height - strokeWidth / 2f),
+                    end = Offset(size.width, size.height - strokeWidth / 2f),
+                    strokeWidth = strokeWidth
+                )
+            }
             .padding(start = HeaderInsetStart, end = HeaderInsetEnd),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -469,7 +483,7 @@ fun ConversationHeader(
                 Box {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .background(resolvedAvatarColor.copy(alpha = 0.18f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -536,14 +550,18 @@ fun ConversationHeader(
                 )
 
                 if (presence != null) {
-                    // Presence line: the dot and badge on the avatar carry the
-                    // colour; the words stay muted, exactly as in the chats
-                    // list's status strip.
+                    // Presence line: while the peer is online the words
+                    // carry the brand online-green (the same primary the
+                    // avatar dot uses); offline they stay muted.
                     Text(
                         text = PresenceStatusText(presence),
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariant,
+                        color = if (presence.isOnline) {
+                            colorScheme.primary
+                        } else {
+                            colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = if (onTitleClick != null) 6.dp else 0.dp)

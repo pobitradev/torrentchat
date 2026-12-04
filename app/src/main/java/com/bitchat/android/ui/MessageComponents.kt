@@ -350,16 +350,17 @@ fun MessagesList(
             top = 8.dp + contentPadding.calculateTopPadding(),
             bottom = 12.dp + contentPadding.calculateBottomPadding()
         ),
-        // Spacing is owned by each item. The exported transcript uses a consistent 8.dp rhythm;
-        // a new speaker gets additional separation from the visible sender row's top inset.
+        // Spacing is owned by each item: 2.dp inside a sender group,
+        // 10.dp where a new group opens (see the item block below).
         verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier = modifier,
         reverseLayout = true
     ) {
         // Chronological rows — messages plus a day separator ahead of each
         // day's first message — reversed for display. Reversal lands each
-        // separator visually above its day, and grouping still resolves
-        // against the original chronological list via the row's index.
+        // separator visually above its day; grouping was resolved against
+        // the chronological list when the rows were built (see
+        // [ThreadRow.Message.isGroupStart]).
         itemsIndexed(
             items = threadRows.asReversed(),
             key = { _, row -> row.key }
@@ -369,8 +370,7 @@ fun MessagesList(
             is ThreadRow.Message -> {
             val message = row.message
             val originalIndex = row.originalIndex
-            val previous = messages.getOrNull(originalIndex - 1)
-            val isGrouped = MessageGrouping.shouldGroup(previous, message)
+            val isGrouped = !row.isGroupStart
 
             // Decided once per item instance, so an item recycling back into view during a scroll
             // never re-animates. Items that are not arriving skip the animation machinery
@@ -399,10 +399,14 @@ fun MessagesList(
                 showSender = !isGrouped,
                 bubbles = bubbles,
                 spamVerdict = spamFlags[message.id],
-                topSpacing = MessageGrouping.topSpacingFor(
-                    isGrouped = isGrouped,
-                    isFirstInList = originalIndex == 0
-                ),
+                // Grouping rhythm, driven by the row's group-start flag:
+                // a whisper of space inside one sender's run, a real
+                // breath where a new group opens.
+                topSpacing = when {
+                    originalIndex == 0 -> 0.dp
+                    row.isGroupStart -> 10.dp
+                    else -> 2.dp
+                },
                 onNicknameClick = onNicknameClick,
                 onMessageLongPress = onMessageLongPress,
                 onCancelTransfer = onCancelTransfer,
@@ -442,7 +446,12 @@ private sealed interface ThreadRow {
 
     data class Message(
         val message: BitchatMessage,
-        val originalIndex: Int
+        val originalIndex: Int,
+        /** True when this message opens a new sender group (speaker change,
+         *  a system line, or the grouping window elapsed). Decided once, in
+         *  [buildThreadRows], so the item block drives both the sender label
+         *  and the spacing rhythm from the same flag. */
+        val isGroupStart: Boolean
     ) : ThreadRow {
         override val key: String get() = message.id
     }
@@ -459,7 +468,11 @@ private fun buildThreadRows(messages: List<BitchatMessage>): List<ThreadRow> {
             currentDayStart = dayStart
             rows += ThreadRow.Day(Date(dayStart))
         }
-        rows += ThreadRow.Message(message, index)
+        rows += ThreadRow.Message(
+            message = message,
+            originalIndex = index,
+            isGroupStart = !MessageGrouping.shouldGroup(messages.getOrNull(index - 1), message)
+        )
     }
     return rows
 }
@@ -499,19 +512,19 @@ private fun DaySeparator(date: Date, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = RoundedCornerShape(percent = 50),
-            color = colorScheme.surfaceVariant,
-            shadowElevation = 1.dp
+            color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            shadowElevation = 0.dp
         ) {
             Text(
                 text = label,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                 fontFamily = BitchatFontFamily,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 color = colorScheme.onSurfaceVariant,
                 style = ChatVisualTokens.SystemActionStyle.copy(
                     color = colorScheme.onSurfaceVariant
@@ -636,11 +649,10 @@ fun MessageItem(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        top = 2.dp,
-                        start = if (routeIsSelf) 0.dp else 4.dp,
-                        end = if (routeIsSelf) 4.dp else 0.dp
-                    ),
+                    // Flush with the bubble's edge — no side inset, so the
+                    // label starts (or ends) exactly where the bubble does,
+                    // 2.dp below it.
+                    .padding(top = 2.dp),
                 contentAlignment = if (routeIsSelf) {
                     Alignment.CenterEnd
                 } else {
@@ -1028,12 +1040,12 @@ private fun BubbleTextMessageLayout(
 
     val bubbleBackground = if (isSelf) colorScheme.primaryContainer else colorScheme.surface
 
-    val corner = ChatVisualTokens.BubbleCornerRadius
-    val tail = ChatVisualTokens.BubbleTailRadius
+    // Polish pass: the tail sits on the TOP corner of the speaker's side —
+    // 4.dp there, 16.dp on every other corner.
     val bubbleShape = if (isSelf) {
-        RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = tail, bottomStart = corner)
+        RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
     } else {
-        RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = corner, bottomStart = tail)
+        RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
     }
 
     Column(

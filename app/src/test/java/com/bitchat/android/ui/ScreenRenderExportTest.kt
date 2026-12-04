@@ -713,7 +713,8 @@ class ScreenRenderExportTest {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Spacer(modifier = Modifier.height(ConversationHeaderHeight))
-                HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
+                // No divider here: ConversationHeader now draws its own
+                // bottom hairline.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -726,7 +727,7 @@ class ScreenRenderExportTest {
                     messages = messages,
                     currentUserNickname = nickname,
                     meshService = viewModel.meshServiceFacade,
-                    modifier = Modifier.weight(1f).bitseedWallpaper(),
+                    modifier = Modifier.weight(1f),
                     conversationKey = "render-thread",
                     conversationRoute = MessageRoute.INTERNET,
                     routeOverrides = mapOf(
