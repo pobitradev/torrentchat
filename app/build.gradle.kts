@@ -263,10 +263,14 @@ dependencies {
 }
 
 // Robolectric resolves Android runtime jars itself (outside Gradle dependency resolution).
-// Its legacy repo1 endpoint rejects cold GitHub-hosted runners with HTTP 403.
+// repo.maven.apache.org fails from cold GitHub-hosted runners (IOException inside
+// MavenArtifactFetcher during test-class init — CI run #86 failed 6 attempts in a row
+// this way, compilation always fine), so fetch the same artifacts from Google's
+// mirror of Maven Central instead.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty(
         "robolectric.dependency.repo.url",
-        "https://repo.maven.apache.org/maven2"
+        "https://maven-central.storage-download.googleapis.com/maven2"
     )
+    systemProperty("robolectric.dependency.repo.id", "gcs-maven-central")
 }
