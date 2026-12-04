@@ -239,13 +239,20 @@ fun Modifier.bitseedWallpaper(): Modifier {
 
 /**
  * The privacy pill from the approved chat screen: a small centred chip under the
- * conversation header stating the product's core promise — no server holds this chat.
+ * conversation header stating the product's core promise — no server, end-to-end
+ * encrypted. Tapping it (where a handler is supplied) opens the plain-language
+ * trust details; the pill itself changes nothing.
  */
 @Composable
-fun NoServerPill(modifier: Modifier = Modifier) {
+fun NoServerPill(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+        ),
         shape = RoundedCornerShape(percent = 50),
         color = colorScheme.surfaceVariant,
         shadowElevation = 1.dp

@@ -672,7 +672,13 @@
     <string name="cd_channel_activity">%1$d people, %2$d messages in the last hour</string>
 
     <!-- BitsMsg v3 signature elements -->
-    <string name="bitseed_no_server_pill">No server holds this chat</string>
+    <string name="bitseed_no_server_pill">No server · End-to-end encrypted</string>
+    <!-- Trust details: tapping the privacy pill explains, in plain words, how the chat stays private -->
+    <string name="bitseed_trust_dialog_title">How this chat stays private</string>
+    <string name="bitseed_trust_dialog_line1">No server stores your messages — they travel phone to phone.</string>
+    <string name="bitseed_trust_dialog_line2">Messages are end-to-end encrypted — only you and the person you\'re talking to can read them.</string>
+    <string name="bitseed_trust_dialog_line3">How a message travels: nearby over Bluetooth (Mesh), or over the Internet when needed.</string>
+    <string name="bitseed_trust_dialog_got_it">Got it</string>
     <plurals name="bitseed_friends_nearby">
         <item quantity="one">%d friend nearby</item>
         <item quantity="other">%d friends nearby</item>

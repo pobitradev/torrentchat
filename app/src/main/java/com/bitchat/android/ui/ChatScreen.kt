@@ -96,6 +96,8 @@ fun ChatScreen(viewModel: ChatViewModel) {
     // Triple-tapping the logo asks first: the same logo opens App Info on a
     // single tap, so a fumbled tap must never be able to wipe the device.
     var showPanicConfirmation by remember { mutableStateOf(false) }
+    // Tapping the privacy pill opens the plain-language trust details.
+    var showTrustDetails by remember { mutableStateOf(false) }
     var showUserSheet by remember { mutableStateOf(false) }
     var selectedUserForSheet by remember { mutableStateOf("") }
     var selectedMessageForSheet by remember { mutableStateOf<BitchatMessage?>(null) }
@@ -446,7 +448,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                     .height(32.dp),
                 contentAlignment = Alignment.Center
             ) {
-                NoServerPill()
+                NoServerPill(onClick = { showTrustDetails = true })
             }
 
             // BitsMsg v3 empty state: a new user no longer stares at a bare
@@ -692,6 +694,29 @@ fun ChatScreen(viewModel: ChatViewModel) {
             dismissButton = {
                 TextButton(onClick = { showPanicConfirmation = false }) {
                     Text(stringResource(android.R.string.cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+        )
+    }
+
+    if (showTrustDetails) {
+        // BitsMsg trust details: tapping the privacy pill explains, in plain
+        // words, how this chat stays private. Read-only — it changes nothing.
+        AlertDialog(
+            onDismissRequest = { showTrustDetails = false },
+            title = { Text(stringResource(R.string.bitseed_trust_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.bitseed_trust_dialog_line1))
+                    Text(stringResource(R.string.bitseed_trust_dialog_line2))
+                    Text(stringResource(R.string.bitseed_trust_dialog_line3))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTrustDetails = false }) {
+                    Text(stringResource(R.string.bitseed_trust_dialog_got_it))
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
