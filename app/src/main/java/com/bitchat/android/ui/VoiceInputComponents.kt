@@ -2,15 +2,24 @@ package com.bitchat.android.ui
 
 import android.Manifest
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -20,6 +29,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.bitchat.android.features.voice.VoiceRecorder
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
@@ -62,6 +72,13 @@ private const val ReleaseTailMs = 500L
 @Composable
 fun VoiceRecordButton(
     modifier: Modifier = Modifier,
+    /**
+     * Render as the standalone round button that sits outside the composer pill
+     * (WhatsApp arrangement): a solid 48.dp brand-green disc with a white microphone
+     * glyph, instead of the small in-pill disc. Capture behaviour is identical —
+     * only the shell changes.
+     */
+    prominent: Boolean = false,
     recorderFactory: (() -> VoiceRecorder)? = null,
     courtesyActive: Boolean = false,
     /**
@@ -142,14 +159,10 @@ fun VoiceRecordButton(
         }
     }
 
-    // Same disc, same sizing and the same press feedback as the camera and send buttons.
-    ComposerActionSurface(
-        isActive = isRecording || isCapturing || courtesyActive,
-        isPressed = isCapturing,
-        activeColor = if (courtesyActive && !isRecording && !isCapturing) {
-            androidx.compose.ui.graphics.Color(0xFFFFB300)
-        } else androidx.compose.ui.graphics.Color.Unspecified,
-        modifier = modifier
+    // The hold-to-record gesture as a standalone modifier chain, so the identical
+    // capture machinery can drive either visual shell: the in-pill disc, or the
+    // prominent standalone button the WhatsApp-style composer puts outside the pill.
+    val recordGesture = Modifier
             .onGloballyPositioned { buttonCoords = it }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -268,12 +281,64 @@ fun VoiceRecordButton(
                     ampJob = null
                 }
             }
-    ) { tint ->
-        Icon(
-            imageVector = Icons.Filled.Mic,
-            contentDescription = stringResource(com.bitchat.android.R.string.cd_record_voice),
-            tint = tint,
-            modifier = Modifier.size(ComposerIconSize)
-        )
+
+    // Press feedback for the prominent shell: the same small dip the disc buttons use.
+    val prominentScale by animateFloatAsState(
+        targetValue = if (isCapturing) 0.88f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "voiceButtonProminentScale"
+    )
+
+    if (prominent) {
+        // Standalone round button outside the pill: a solid brand-green disc — amber
+        // while a courtesy live talker holds the public floor, the same signal the
+        // in-pill disc gives — with a white microphone glyph. Capture behaviour is
+        // entirely the gesture chain above; only the shell differs.
+        val container = if (courtesyActive && !isRecording && !isCapturing) {
+            androidx.compose.ui.graphics.Color(0xFFFFB300)
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
+        Box(
+            modifier = modifier
+                .size(48.dp)
+                .then(recordGesture),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .scale(prominentScale)
+                    .background(container, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Mic,
+                    contentDescription = stringResource(com.bitchat.android.R.string.cd_record_voice),
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+    } else {
+        // Same disc, same sizing and the same press feedback as the camera and send buttons.
+        ComposerActionSurface(
+            isActive = isRecording || isCapturing || courtesyActive,
+            isPressed = isCapturing,
+            activeColor = if (courtesyActive && !isRecording && !isCapturing) {
+                androidx.compose.ui.graphics.Color(0xFFFFB300)
+            } else androidx.compose.ui.graphics.Color.Unspecified,
+            modifier = modifier.then(recordGesture)
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Filled.Mic,
+                contentDescription = stringResource(com.bitchat.android.R.string.cd_record_voice),
+                tint = tint,
+                modifier = Modifier.size(ComposerIconSize)
+            )
+        }
     }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -224,6 +225,9 @@ private val ComposerShape = RoundedCornerShape(ComposerMinHeight / 2)
 
 /** Tap target for every button inside the pill. */
 private val ComposerButtonSize = 40.dp
+
+/** Diameter of the standalone round action button that sits outside the pill. */
+private val OutsideActionSize = 48.dp
 
 /** Diameter of the visible disc inside that tap target. */
 private val ComposerButtonDisc = 36.dp
@@ -393,6 +397,13 @@ fun MessageInput(
         label = "composerContainer"
     )
 
+    // Latest-value holders for the callbacks the media buttons invoke from inside
+    // activity-result and gesture closures, where a stale capture would send to the
+    // wrong conversation.
+    val latestSelectedPeer = rememberUpdatedState(selectedPrivatePeer)
+    val latestChannel = rememberUpdatedState(currentChannel)
+    val latestOnSendVoiceNote = rememberUpdatedState(onSendVoiceNote)
+
     Row(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Bottom
@@ -411,10 +422,55 @@ fun MessageInput(
                 .border(borderWidth, borderColor, ComposerShape),
             verticalAlignment = Alignment.Bottom
         ) {
+            // MARK: - Attachment cluster, inside the pill on the left (WhatsApp
+            // arrangement): paperclip first, then camera, then the field. The pair
+            // steps aside while recording so the pill belongs to the waveform and
+            // the cancel target.
+            if (showMediaButtons) {
+                AnimatedVisibility(
+                    visible = !isRecording,
+                    enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                        expandHorizontally(
+                            tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
+                        ),
+                    exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                        shrinkHorizontally(
+                            tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
+                        ),
+                    modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilePickerButton(
+                            onFileReady = { outPath ->
+                                onSendFileNote(
+                                    latestSelectedPeer.value,
+                                    latestChannel.value,
+                                    outPath
+                                )
+                            }
+                        )
+                        ImagePickerButton(
+                            onImageReady = { outPath ->
+                                onSendImageNote(
+                                    latestSelectedPeer.value,
+                                    latestChannel.value,
+                                    outPath
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 18.dp, end = 4.dp, top = 15.dp, bottom = 15.dp)
+                    .padding(
+                        start = if (showMediaButtons && !isRecording) 2.dp else 18.dp,
+                        end = 4.dp,
+                        top = 15.dp,
+                        bottom = 15.dp
+                    )
             ) {
                 // Always keep the text field mounted to retain focus and avoid IME collapse
                 BasicTextField(
@@ -543,160 +599,147 @@ fun MessageInput(
                 }
             }
 
-            // MARK: - Action cluster, inside the pill.
+            // MARK: - Slide-to-cancel target, at the pill's right end while recording.
             //
-            // Swaps between the auxiliary buttons and send. AnimatedContent cross-fades and
-            // scales between the two, and SizeTransform animates the width change, so typing the
-            // first character morphs camera+mic into send instead of snapping.
-            val latestSelectedPeer = rememberUpdatedState(selectedPrivatePeer)
-            val latestChannel = rememberUpdatedState(currentChannel)
-            val latestOnSendVoiceNote = rememberUpdatedState(onSendVoiceNote)
-
-            AnimatedContent(
-                targetState = hasText,
-                transitionSpec = {
-                    (
-                        fadeIn(tween(BitchatMotion.STANDARD_MS)) +
-                            scaleIn(
-                                initialScale = 0.7f,
-                                animationSpec = tween(
-                                    BitchatMotion.STANDARD_MS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                    ).togetherWith(
-                        fadeOut(tween(BitchatMotion.QUICK_MS)) +
-                            scaleOut(
-                                targetScale = 0.7f,
-                                animationSpec = tween(
-                                    BitchatMotion.QUICK_MS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                    ) using SizeTransform(clip = false) { _, _ ->
-                        tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
-                    }
-                },
-                modifier = Modifier.padding(end = 6.dp, bottom = 6.dp),
-                label = "composerActions"
-            ) { showSend ->
-                if (showSend) {
-                    SendButton(
-                        isAccented = latestSelectedPeer.value != null || latestChannel.value != null,
-                        onSend = onSend
-                    )
-                } else {
+            // The record button now lives outside the pill (see below), so the finger
+            // slides LEFT toward the pill to cancel; the target sits at the end of the
+            // pill nearest the button. It rests as a cancel disc, leans toward an
+            // approaching finger and snaps red on hover — same behaviour, new seat.
+            if (showMediaButtons) {
+                AnimatedVisibility(
+                    visible = isRecording,
+                    enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                        expandHorizontally(
+                            tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
+                        ),
+                    exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                        shrinkHorizontally(
+                            tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
+                        ),
+                    modifier = Modifier.padding(end = 6.dp, bottom = 6.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (showMediaButtons) {
-                            // The camera steps aside while recording so the microphone is the
-                            // only thing that can be released.
-                            AnimatedVisibility(
-                                visible = !isRecording,
-                                enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
-                                    expandHorizontally(
-                                        tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
-                                    ),
-                                exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
-                                    shrinkHorizontally(
-                                        tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
-                                    )
-                            ) {
-                                ImagePickerButton(
-                                    onImageReady = { outPath ->
-                                        onSendImageNote(
-                                            latestSelectedPeer.value,
-                                            latestChannel.value,
-                                            outPath
-                                        )
-                                    }
-                                )
-                            }
-
-                            // The slide-to-cancel target sits well clear of the record
-                            // button (camera's slot plus a gap), rests as a cancel disc,
-                            // leans toward an approaching finger and snaps red on hover.
-                            AnimatedVisibility(
-                                visible = isRecording,
-                                enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
-                                    expandHorizontally(
-                                        tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
-                                    ),
-                                exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
-                                    shrinkHorizontally(
-                                        tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
-                                    )
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RecordingCancelButton(
-                                        hover = cancelHover,
-                                        proximity = cancelProximity,
-                                        pull = cancelPull,
-                                        onBounds = { cancelBounds = it }
-                                    )
-                                    Spacer(Modifier.width(24.dp))
-                                }
-                            }
-
-                            VoiceRecordButton(
-                                isRecording = isRecording,
-                                recorderFactory = recorderFactory?.let { factory ->
-                                    { factory(latestSelectedPeer.value, latestChannel.value) }
-                                },
-                                courtesyActive = selectedPrivatePeer == null && currentChannel == null &&
-                                    activePublicTalker != null,
-                                shouldCancel = { pos ->
-                                    cancelBounds?.inflate(cancelSlackPx)?.contains(pos) == true
-                                },
-                                onTrackFinger = { cancelFinger = it },
-                                onStart = { live ->
-                                    isRecording = true
-                                    isLiveRecording = live
-                                    elapsedMs = 0L
-                                    // Keep existing focus to avoid IME collapse, but do not
-                                    // force-show the keyboard.
-                                    if (isFocused.value) {
-                                        try { focusRequester.requestFocus() } catch (_: Exception) {}
-                                    }
-                                },
-                                onAmplitude = { amp, ms ->
-                                    amplitude = amp
-                                    elapsedMs = ms
-                                },
-                                onFinish = { path ->
-                                    isRecording = false
-                                    isLiveRecording = false
-                                    // Extract and cache the waveform from the actual audio file
-                                    // so it matches the receiver's rendering.
-                                    AudioWaveformExtractor.extractAsync(path, sampleCount = 120) { arr ->
-                                        if (arr != null) {
-                                            try {
-                                                com.bitchat.android.features.voice.VoiceWaveformCache.put(path, arr)
-                                            } catch (_: Exception) {}
-                                        }
-                                    }
-                                    latestOnSendVoiceNote.value(
-                                        latestSelectedPeer.value,
-                                        latestChannel.value,
-                                        path
-                                    )
-                                },
-                                // Any capture that ends without a file must clear the recording
-                                // state here too, otherwise the pill stays red with a live
-                                // waveform over an empty field.
-                                onCancel = {
-                                    isRecording = false
-                                    isLiveRecording = false
-                                    amplitude = 0
-                                    elapsedMs = 0L
-                                }
-                            )
-                        } else {
-                            // No media in this context, so keep an inert send button rather than
-                            // leaving a hole where the action cluster should be.
-                            SendButton(isAccented = false, onSend = {}, enabled = false)
-                        }
+                        Spacer(Modifier.width(16.dp))
+                        RecordingCancelButton(
+                            hover = cancelHover,
+                            proximity = cancelProximity,
+                            pull = cancelPull,
+                            onBounds = { cancelBounds = it }
+                        )
                     }
                 }
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        // MARK: - Primary action, OUTSIDE the pill on the right.
+        //
+        // A separate round button in the WhatsApp arrangement: microphone while the
+        // field is empty, send once there is text. AnimatedContent cross-fades and
+        // scales between the two, and SizeTransform animates the width change, so
+        // typing the first character morphs mic into send instead of snapping.
+        AnimatedContent(
+            targetState = hasText,
+            transitionSpec = {
+                (
+                    fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                        scaleIn(
+                            initialScale = 0.7f,
+                            animationSpec = tween(
+                                BitchatMotion.STANDARD_MS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                ).togetherWith(
+                    fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                        scaleOut(
+                            targetScale = 0.7f,
+                            animationSpec = tween(
+                                BitchatMotion.QUICK_MS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                ) using SizeTransform(clip = false) { _, _ ->
+                    tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
+                }
+            },
+            label = "composerActions"
+        ) { showSend ->
+            if (showSend) {
+                SendButton(
+                    isAccented = latestSelectedPeer.value != null || latestChannel.value != null,
+                    onSend = onSend,
+                    targetSize = OutsideActionSize,
+                    discSize = OutsideActionSize,
+                    iconSize = 22.dp
+                )
+            } else if (showMediaButtons) {
+                VoiceRecordButton(
+                    prominent = true,
+                    isRecording = isRecording,
+                    recorderFactory = recorderFactory?.let { factory ->
+                        { factory(latestSelectedPeer.value, latestChannel.value) }
+                    },
+                    courtesyActive = selectedPrivatePeer == null && currentChannel == null &&
+                        activePublicTalker != null,
+                    shouldCancel = { pos ->
+                        cancelBounds?.inflate(cancelSlackPx)?.contains(pos) == true
+                    },
+                    onTrackFinger = { cancelFinger = it },
+                    onStart = { live ->
+                        isRecording = true
+                        isLiveRecording = live
+                        elapsedMs = 0L
+                        // Keep existing focus to avoid IME collapse, but do not
+                        // force-show the keyboard.
+                        if (isFocused.value) {
+                            try { focusRequester.requestFocus() } catch (_: Exception) {}
+                        }
+                    },
+                    onAmplitude = { amp, ms ->
+                        amplitude = amp
+                        elapsedMs = ms
+                    },
+                    onFinish = { path ->
+                        isRecording = false
+                        isLiveRecording = false
+                        // Extract and cache the waveform from the actual audio file
+                        // so it matches the receiver's rendering.
+                        AudioWaveformExtractor.extractAsync(path, sampleCount = 120) { arr ->
+                            if (arr != null) {
+                                try {
+                                    com.bitchat.android.features.voice.VoiceWaveformCache.put(path, arr)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                        latestOnSendVoiceNote.value(
+                            latestSelectedPeer.value,
+                            latestChannel.value,
+                            path
+                        )
+                    },
+                    // Any capture that ends without a file must clear the recording
+                    // state here too, otherwise the pill stays red with a live
+                    // waveform over an empty field.
+                    onCancel = {
+                        isRecording = false
+                        isLiveRecording = false
+                        amplitude = 0
+                        elapsedMs = 0L
+                    }
+                )
+            } else {
+                // No media in this context, so keep an inert send button rather than
+                // leaving a hole where the action button should be.
+                SendButton(
+                    isAccented = false,
+                    onSend = {},
+                    enabled = false,
+                    targetSize = OutsideActionSize,
+                    discSize = OutsideActionSize,
+                    iconSize = 22.dp
+                )
             }
         }
     }
@@ -785,7 +828,10 @@ private fun SendButton(
     isAccented: Boolean,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    targetSize: Dp = ComposerButtonSize,
+    discSize: Dp = ComposerButtonDisc,
+    iconSize: Dp = ComposerIconSize
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -801,7 +847,7 @@ private fun SendButton(
 
     Box(
         modifier = modifier
-            .size(ComposerButtonSize)
+            .size(targetSize)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -811,7 +857,7 @@ private fun SendButton(
     ) {
         Box(
             modifier = Modifier
-                .size(ComposerButtonDisc)
+                .size(discSize)
                 .scale(scale)
                 .background(
                     if (enabled) colorScheme.primary else colorScheme.surfaceVariant,
@@ -822,7 +868,7 @@ private fun SendButton(
             Icon(
                 imageVector = Icons.Filled.Send,
                 contentDescription = stringResource(id = R.string.send_message),
-                modifier = Modifier.size(ComposerIconSize),
+                modifier = Modifier.size(iconSize),
                 tint = if (enabled) Color.White else colorScheme.onSurfaceVariant
             )
         }
