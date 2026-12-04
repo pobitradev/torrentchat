@@ -25,12 +25,16 @@ import androidx.core.content.FileProvider
 import com.bitchat.android.features.media.ImageUtils
 import com.bitchat.android.ui.ComposerActionSurface
 import com.bitchat.android.ui.ComposerIconSize
+import com.bitchat.android.ui.ComposerInlineButton
+import com.bitchat.android.ui.ComposerInlineIconSize
 import java.io.File
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ImagePickerButton(
     modifier: Modifier = Modifier,
+    /** Bare in-pill treatment (plain glyph, no disc) — the composer's WhatsApp arrangement. */
+    bare: Boolean = false,
     onImageReady: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -90,29 +94,45 @@ fun ImagePickerButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    // Shares the composer's button treatment so camera, microphone and send read as one set.
-    ComposerActionSurface(
-        isActive = false,
-        isPressed = isPressed,
-        modifier = modifier.combinedClickable(
-            interactionSource = interactionSource,
-            indication = null,
-            onClick = { imagePicker.launch("image/*") },
-            onLongClick = {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    startCameraCapture()
-                } else {
-                    permissionLauncher.launch(Manifest.permission.CAMERA)
-                }
+    val gestureModifier = modifier.combinedClickable(
+        interactionSource = interactionSource,
+        indication = null,
+        onClick = { imagePicker.launch("image/*") },
+        onLongClick = {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                startCameraCapture()
+            } else {
+                permissionLauncher.launch(Manifest.permission.CAMERA)
             }
-        )
-    ) { tint ->
-        Icon(
-            imageVector = Icons.Filled.PhotoCamera,
-            contentDescription = stringResource(com.bitchat.android.R.string.pick_image),
-            tint = tint,
-            modifier = Modifier.size(ComposerIconSize)
-        )
+        }
+    )
+
+    if (bare) {
+        ComposerInlineButton(
+            isPressed = isPressed,
+            modifier = gestureModifier
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Filled.PhotoCamera,
+                contentDescription = stringResource(com.bitchat.android.R.string.pick_image),
+                tint = tint,
+                modifier = Modifier.size(ComposerInlineIconSize)
+            )
+        }
+    } else {
+        // Shares the composer's disc treatment so camera, microphone and send read as one set.
+        ComposerActionSurface(
+            isActive = false,
+            isPressed = isPressed,
+            modifier = gestureModifier
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Filled.PhotoCamera,
+                contentDescription = stringResource(com.bitchat.android.R.string.pick_image),
+                tint = tint,
+                modifier = Modifier.size(ComposerIconSize)
+            )
+        }
     }
 
     // No custom preview: native camera UI handles confirmation

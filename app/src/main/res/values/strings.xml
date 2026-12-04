@@ -698,4 +698,11 @@
     <string name="bitseed_day_yesterday">Yesterday</string>
     <string name="bitseed_mesh_channel">Mesh channel</string>
     <string name="bitseed_add_peer">Add a peer</string>
+    <!-- Composer emoji / sticker / GIF panel -->
+    <string name="cd_emoji_picker">Emoji, stickers and GIFs</string>
+    <string name="cd_show_keyboard">Show keyboard</string>
+    <string name="bitseed_picker_tab_emoji">Emoji</string>
+    <string name="bitseed_picker_tab_stickers">Stickers</string>
+    <string name="bitseed_picker_tab_gif">GIF</string>
+    <string name="bitseed_gif_arrives_with_internet">GIFs arrive with Internet mode</string>
 </resources>

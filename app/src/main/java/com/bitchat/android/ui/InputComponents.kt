@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
@@ -300,6 +302,49 @@ internal fun ComposerActionSurface(
     }
 }
 
+/** Glyph size for the bare in-pill buttons (emoji, paperclip, camera). */
+internal val ComposerInlineIconSize = 24.dp
+
+/**
+ * The bare in-pill button treatment (WhatsApp arrangement): a plain glyph on the
+ * pill surface with a full 40.dp tap target and the same press dip as the disc
+ * buttons — no disc behind it. Inside a 52.dp pill the grey discs read as clutter;
+ * bare glyphs with generous spacing are what give the reference bar its calm,
+ * premium feel. The caller owns the gesture (click / combinedClick), exactly as
+ * with [ComposerActionSurface].
+ */
+@Composable
+internal fun ComposerInlineButton(
+    isPressed: Boolean,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    content: @Composable (tint: Color) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.86f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "composerInlineButtonScale"
+    )
+
+    Box(
+        modifier = modifier.size(ComposerButtonSize),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .scale(scale)
+                .semantics { contentDescription?.let { this.contentDescription = it } },
+            contentAlignment = Alignment.Center
+        ) {
+            content(colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 fun MessageInput(
     value: TextFieldValue,
@@ -326,6 +371,28 @@ fun MessageInput(
     var isLiveRecording by remember { mutableStateOf(false) }
     var elapsedMs by remember { mutableStateOf(0L) }
     var amplitude by remember { mutableStateOf(0) }
+
+    // Emoji / sticker / GIF panel above the composer, opened from the smiley
+    // button at the pill's left edge. Opening it hides the IME; the panel's own
+    // keyboard button (or the smiley button again) hands the space back.
+    var showEmojiPanel by remember { mutableStateOf(false) }
+    var pickerTab by remember { mutableStateOf(EmojiPickerTab.Emoji) }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+
+    // Insert an emoji at the cursor (replacing any selection) and leave the
+    // cursor right after it, so typing continues where the user expects.
+    val insertEmoji: (String) -> Unit = { emoji ->
+        val text = value.text
+        val start = minOf(value.selection.start, value.selection.end).coerceIn(0, text.length)
+        val end = maxOf(value.selection.start, value.selection.end).coerceIn(0, text.length)
+        onValueChange(
+            TextFieldValue(
+                text = text.substring(0, start) + emoji + text.substring(end),
+                selection = TextRange(start + emoji.length)
+            )
+        )
+    }
 
     // Slide-to-cancel: while recording, the mic button streams the finger position (root
     // coords) up here; the cancel disc beside it reports its bounds. Approaching the disc
@@ -404,8 +471,55 @@ fun MessageInput(
     val latestChannel = rememberUpdatedState(currentChannel)
     val latestOnSendVoiceNote = rememberUpdatedState(onSendVoiceNote)
 
+    Column(modifier = modifier) {
+        // MARK: - Emoji / sticker / GIF panel. Sits directly above the pill row,
+        // in the keyboard's place; expands upward out of the composer.
+        AnimatedVisibility(
+            visible = showEmojiPanel,
+            enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                expandVertically(
+                    animationSpec = tween(
+                        BitchatMotion.STANDARD_MS,
+                        easing = FastOutSlowInEasing
+                    ),
+                    expandFrom = Alignment.Bottom
+                ),
+            exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                shrinkVertically(
+                    animationSpec = tween(
+                        BitchatMotion.QUICK_MS,
+                        easing = FastOutSlowInEasing
+                    ),
+                    shrinkTowards = Alignment.Bottom
+                )
+        ) {
+            EmojiPickerPanel(
+                selectedTab = pickerTab,
+                onTabSelected = { pickerTab = it },
+                onEmojiSelected = { emoji -> insertEmoji(emoji) },
+                onStickerSelected = { emoji ->
+                    // Rendered on-device from the glyph, then sent through the
+                    // ordinary image flow — no sticker engine, no new plumbing.
+                    renderStickerPng(context, emoji)?.let { path ->
+                        onSendImageNote(
+                            latestSelectedPeer.value,
+                            latestChannel.value,
+                            path
+                        )
+                    }
+                },
+                onShowKeyboard = {
+                    showEmojiPanel = false
+                    try { focusRequester.requestFocus() } catch (_: Exception) {}
+                    keyboardController?.show()
+                }
+            )
+        }
+
     Row(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
         // MARK: - The pill. Field and action buttons are one visual object.
@@ -422,43 +536,50 @@ fun MessageInput(
                 .border(borderWidth, borderColor, ComposerShape),
             verticalAlignment = Alignment.Bottom
         ) {
-            // MARK: - Attachment cluster, inside the pill on the left (WhatsApp
-            // arrangement): paperclip first, then camera, then the field. The pair
-            // steps aside while recording so the pill belongs to the waveform and
-            // the cancel target.
-            if (showMediaButtons) {
-                AnimatedVisibility(
-                    visible = !isRecording,
-                    enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
-                        expandHorizontally(
-                            tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
-                        ),
-                    exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
-                        shrinkHorizontally(
-                            tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
-                        ),
-                    modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilePickerButton(
-                            onFileReady = { outPath ->
-                                onSendFileNote(
-                                    latestSelectedPeer.value,
-                                    latestChannel.value,
-                                    outPath
-                                )
+            // MARK: - Emoji button, far LEFT inside the pill (WhatsApp arrangement).
+            // Toggles the emoji / sticker / GIF panel above the composer. It is a
+            // text aid, not a media button, so it stays in no-media contexts too;
+            // it steps aside while recording so the pill belongs to the waveform.
+            AnimatedVisibility(
+                visible = !isRecording,
+                enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                    expandHorizontally(
+                        tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing)
+                    ),
+                exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                    shrinkHorizontally(
+                        tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing)
+                    ),
+                modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+            ) {
+                val emojiInteraction = remember { MutableInteractionSource() }
+                val emojiPressed by emojiInteraction.collectIsPressedAsState()
+                ComposerInlineButton(
+                    isPressed = emojiPressed,
+                    contentDescription = stringResource(R.string.cd_emoji_picker),
+                    modifier = Modifier.clickable(
+                        interactionSource = emojiInteraction,
+                        indication = null,
+                        onClick = {
+                            if (showEmojiPanel) {
+                                showEmojiPanel = false
+                                try { focusRequester.requestFocus() } catch (_: Exception) {}
+                                keyboardController?.show()
+                            } else {
+                                showEmojiPanel = true
+                                keyboardController?.hide()
                             }
-                        )
-                        ImagePickerButton(
-                            onImageReady = { outPath ->
-                                onSendImageNote(
-                                    latestSelectedPeer.value,
-                                    latestChannel.value,
-                                    outPath
-                                )
-                            }
-                        )
-                    }
+                        }
+                    )
+                ) { tint ->
+                    Icon(
+                        imageVector = Icons.Filled.EmojiEmotions,
+                        contentDescription = null,
+                        // Green while its panel is open — the one state signal the
+                        // button needs.
+                        tint = if (showEmojiPanel) colorScheme.primary else tint,
+                        modifier = Modifier.size(ComposerInlineIconSize)
+                    )
                 }
             }
 
@@ -466,8 +587,8 @@ fun MessageInput(
                 modifier = Modifier
                     .weight(1f)
                     .padding(
-                        start = if (showMediaButtons && !isRecording) 2.dp else 18.dp,
-                        end = 4.dp,
+                        start = if (!isRecording) 2.dp else 18.dp,
+                        end = if (showMediaButtons && !isRecording) 2.dp else 12.dp,
                         top = 15.dp,
                         bottom = 15.dp
                     )
@@ -599,6 +720,53 @@ fun MessageInput(
                 }
             }
 
+            // MARK: - Attachment cluster, inside the pill on the RIGHT (WhatsApp
+            // arrangement): paperclip, then camera, after the field. The pair steps
+            // aside while recording so the pill belongs to the waveform and the
+            // cancel target.
+            if (showMediaButtons) {
+                AnimatedVisibility(
+                    visible = !isRecording,
+                    enter = fadeIn(tween(BitchatMotion.STANDARD_MS)) +
+                        expandHorizontally(
+                            tween(BitchatMotion.STANDARD_MS, easing = FastOutSlowInEasing),
+                            expandFrom = Alignment.End
+                        ),
+                    exit = fadeOut(tween(BitchatMotion.QUICK_MS)) +
+                        shrinkHorizontally(
+                            tween(BitchatMotion.QUICK_MS, easing = FastOutSlowInEasing),
+                            shrinkTowards = Alignment.End
+                        ),
+                    modifier = Modifier.padding(end = 6.dp, bottom = 6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        FilePickerButton(
+                            bare = true,
+                            onFileReady = { outPath ->
+                                onSendFileNote(
+                                    latestSelectedPeer.value,
+                                    latestChannel.value,
+                                    outPath
+                                )
+                            }
+                        )
+                        ImagePickerButton(
+                            bare = true,
+                            onImageReady = { outPath ->
+                                onSendImageNote(
+                                    latestSelectedPeer.value,
+                                    latestChannel.value,
+                                    outPath
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
             // MARK: - Slide-to-cancel target, at the pill's right end while recording.
             //
             // The record button now lives outside the pill (see below), so the finger
@@ -689,6 +857,7 @@ fun MessageInput(
                     onTrackFinger = { cancelFinger = it },
                     onStart = { live ->
                         isRecording = true
+                        showEmojiPanel = false
                         isLiveRecording = live
                         elapsedMs = 0L
                         // Keep existing focus to avoid IME collapse, but do not
@@ -742,6 +911,7 @@ fun MessageInput(
                 )
             }
         }
+    }
     }
 
     // Auto-stop handled inside VoiceRecordButton

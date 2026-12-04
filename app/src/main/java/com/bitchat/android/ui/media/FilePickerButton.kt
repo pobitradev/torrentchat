@@ -21,10 +21,14 @@ import com.bitchat.android.R
 import com.bitchat.android.features.file.FileUtils
 import com.bitchat.android.ui.ComposerActionSurface
 import com.bitchat.android.ui.ComposerIconSize
+import com.bitchat.android.ui.ComposerInlineButton
+import com.bitchat.android.ui.ComposerInlineIconSize
 
 @Composable
 fun FilePickerButton(
     modifier: Modifier = Modifier,
+    /** Bare in-pill treatment (plain glyph, no disc) — the composer's WhatsApp arrangement. */
+    bare: Boolean = false,
     onFileReady: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -44,25 +48,41 @@ fun FilePickerButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    // Shares the composer's button treatment so paperclip, camera and microphone
-    // read as one set inside the pill.
-    ComposerActionSurface(
-        isActive = false,
-        isPressed = isPressed,
-        modifier = modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            onClick = {
-                // Allow any MIME type; the picked file is copied and sent as a file note.
-                filePicker.launch(arrayOf("*/*"))
-            }
-        )
-    ) { tint ->
-        Icon(
-            imageVector = Icons.Filled.Attachment,
-            contentDescription = stringResource(R.string.cd_pick_file),
-            tint = tint,
-            modifier = Modifier.size(ComposerIconSize).rotate(90f)
-        )
+    val clickModifier = modifier.clickable(
+        interactionSource = interactionSource,
+        indication = null,
+        onClick = {
+            // Allow any MIME type; the picked file is copied and sent as a file note.
+            filePicker.launch(arrayOf("*/*"))
+        }
+    )
+
+    if (bare) {
+        ComposerInlineButton(
+            isPressed = isPressed,
+            modifier = clickModifier
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Filled.Attachment,
+                contentDescription = stringResource(R.string.cd_pick_file),
+                tint = tint,
+                modifier = Modifier.size(ComposerInlineIconSize).rotate(90f)
+            )
+        }
+    } else {
+        // Shares the composer's disc treatment so paperclip, camera and microphone
+        // read as one set.
+        ComposerActionSurface(
+            isActive = false,
+            isPressed = isPressed,
+            modifier = clickModifier
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Filled.Attachment,
+                contentDescription = stringResource(R.string.cd_pick_file),
+                tint = tint,
+                modifier = Modifier.size(ComposerIconSize).rotate(90f)
+            )
+        }
     }
 }
