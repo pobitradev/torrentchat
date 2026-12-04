@@ -727,7 +727,12 @@ class ScreenRenderExportTest {
                     messages = messages,
                     currentUserNickname = nickname,
                     meshService = viewModel.meshServiceFacade,
-                    modifier = Modifier.weight(1f),
+                    // The thread backdrop, mirroring the production thread
+                    // (ChatScreen.kt and the private chat sheet both carry
+                    // .bitseedWallpaper() on this same call). The render
+                    // composes this list directly, so without it the
+                    // wallpaper never reached the screenshot.
+                    modifier = Modifier.weight(1f).bitseedWallpaper(),
                     conversationKey = "render-thread",
                     conversationRoute = MessageRoute.INTERNET,
                     routeOverrides = mapOf(
