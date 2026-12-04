@@ -2003,7 +2003,9 @@ fun PrivateChatSheet(
                         messages = messages,
                         currentUserNickname = nickname,
                         meshService = viewModel.meshServiceFacade,
-                        modifier = Modifier.weight(1f),
+                        // Same doodle wallpaper as the main chat thread, so the
+                        // two chat surfaces share one background design.
+                        modifier = Modifier.weight(1f).bitseedWallpaper(),
                         conversationKey = "dm:$peerID",
                         conversationRoute = conversationRoute,
                         forceScrollToBottom = forceScrollToBottom,

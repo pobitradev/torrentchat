@@ -357,10 +357,11 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 currentUserNickname = nickname,
                 meshService = viewModel.meshServiceFacade,
                 mentionPeerIdentities = mentionPeerIdentities,
-                // No decorative wallpaper behind the thread: the list sits
-                // on the same clean background surface as the chats list,
-                // one design across the app.
-                modifier = Modifier.fillMaxSize(),
+                // The thread backdrop is our doodle wallpaper (see
+                // bitseedWallpaper): faint original line doodles behind the
+                // bubbles, the same treatment as the private chat sheet, so
+                // both chat surfaces share one design.
+                modifier = Modifier.fillMaxSize().bitseedWallpaper(),
                 conversationKey = conversationKey,
                 // The lane of the timeline on screen, for the per-message
                 // route labels: mesh channels and the mesh timeline travel

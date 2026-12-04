@@ -24,13 +24,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +49,7 @@ import com.bitchat.android.core.ui.component.button.BitChatBrandButton
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.random.Random
 
 /**
  * BitsMsg v3 signature components.
@@ -202,39 +211,243 @@ fun ConnectionStatusLine(
 }
 
 /**
- * The thread backdrop: Keet's doodle wallpaper translated into the brand's
- * own mark — a staggered grid of faint rings, each with its centre dot, at
- * whisper alpha. Drawn behind a message list only; the header and composer
- * keep the plain background, and at 5% the bubbles stay the loudest thing
- * on screen.
+ * The thread backdrop: a WhatsApp-style doodle wallpaper, but with our own
+ * hand-drawn-feel glyphs — paper plane, lock, chat bubble, envelope, globe,
+ * bluetooth rune, music note, star, camera, phone handset, heart, smiley —
+ * drawn as simple original stroke paths (nothing traced from anyone else's
+ * artwork). One tile of doodles is laid out once with a fixed seed, so the
+ * pattern looks organic yet never changes, and the tile is then repeated
+ * across the viewport. The glyph paths are built once per density and shared
+ * by every placement, so the draw loop allocates nothing.
+ *
+ * Drawn behind a message list only; the header and composer keep the plain
+ * background. The ink is the theme's onSurface at 6% alpha — a whisper on the
+ * dark background, an equally faint shade on a light one — so the bubbles
+ * stay the loudest thing on screen.
  */
 @Composable
 fun Modifier.bitseedWallpaper(): Modifier {
     val colorScheme = MaterialTheme.colorScheme
-    val ink = colorScheme.onSurface.copy(alpha = 0.05f)
+    val ink = colorScheme.onSurface.copy(alpha = 0.06f)
+    val density = LocalDensity.current
+    val glyphBasePx = with(density) { DoodleGlyphSize.toPx() }
+    val glyphs = remember(glyphBasePx) { buildDoodleGlyphs(glyphBasePx) }
+    val placements = remember { buildDoodlePlacements() }
     return drawBehind {
-        val step = 92.dp.toPx()
-        val radius = 13.dp.toPx()
-        val dot = 2.2.dp.toPx()
-        val stroke = 1.4.dp.toPx()
-        var row = 0
-        var y = step / 2
-        while (y < size.height + step) {
-            var x = if (row % 2 == 0) step / 2 else step
-            while (x < size.width + step) {
-                drawCircle(
-                    color = ink,
-                    radius = radius,
-                    center = Offset(x, y),
-                    style = Stroke(width = stroke)
-                )
-                drawCircle(color = ink, radius = dot, center = Offset(x, y))
-                x += step
+        val tilePx = DoodleTileSize.toPx()
+        val stroke = Stroke(
+            width = 1.3.dp.toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round
+        )
+        var oy = 0f
+        while (oy < size.height) {
+            var ox = 0f
+            while (ox < size.width) {
+                for (p in placements) {
+                    withTransform({
+                        translate(ox + p.fx * tilePx, oy + p.fy * tilePx)
+                        rotate(p.rotation, Offset.Zero)
+                        scale(p.scale, p.scale, Offset.Zero)
+                        translate(-glyphBasePx / 2f, -glyphBasePx / 2f)
+                    }) {
+                        drawPath(path = glyphs[p.glyph], color = ink, style = stroke)
+                    }
+                }
+                ox += tilePx
             }
-            y += step
-            row++
+            oy += tilePx
         }
     }
+}
+
+/** Edge of the repeated wallpaper tile. */
+private val DoodleTileSize = 360.dp
+
+/** Nominal edge of one doodle glyph before its per-placement scale. */
+private val DoodleGlyphSize = 30.dp
+
+/** Number of doodle glyphs in [buildDoodleGlyphs]; one tile shows each once. */
+private const val DoodleGlyphCount = 12
+
+/** One doodle's spot inside the tile, in tile fractions. */
+private class DoodlePlacement(
+    val glyph: Int,
+    val fx: Float,
+    val fy: Float,
+    val rotation: Float,
+    val scale: Float
+)
+
+/**
+ * The tile layout: a loose 3×4 grid, each cell holding one glyph (all twelve,
+ * shuffled), nudged off its cell centre and tilted a little. The fixed seed
+ * keeps the arrangement identical on every frame and every device.
+ */
+private fun buildDoodlePlacements(): List<DoodlePlacement> {
+    val rnd = Random(0xB17D)
+    val cols = 3
+    val rows = 4
+    val order = (0 until DoodleGlyphCount).shuffled(rnd)
+    val out = ArrayList<DoodlePlacement>(cols * rows)
+    var i = 0
+    for (r in 0 until rows) {
+        for (c in 0 until cols) {
+            out += DoodlePlacement(
+                glyph = order[i % order.size],
+                fx = (c + 0.5f) / cols + (rnd.nextFloat() - 0.5f) * 0.15f,
+                fy = (r + 0.5f) / rows + (rnd.nextFloat() - 0.5f) * 0.11f,
+                rotation = (rnd.nextFloat() - 0.5f) * 48f,
+                scale = 0.8f + rnd.nextFloat() * 0.45f
+            )
+            i++
+        }
+    }
+    return out
+}
+
+/** Builds a glyph path from coordinates on a 24-unit grid, scaled by [k]. */
+private fun doodlePath(block: Path.() -> Unit): Path {
+    val path = Path()
+    path.block()
+    return path
+}
+
+private fun Path.line(k: Float, x1: Float, y1: Float, x2: Float, y2: Float) {
+    moveTo(x1 * k, y1 * k)
+    lineTo(x2 * k, y2 * k)
+}
+
+private fun Path.oval(k: Float, l: Float, t: Float, r: Float, b: Float) {
+    addOval(Rect(l * k, t * k, r * k, b * k))
+}
+
+private fun Path.roundRect(k: Float, l: Float, t: Float, r: Float, b: Float, radius: Float) {
+    addRoundRect(
+        RoundRect(
+            left = l * k, top = t * k, right = r * k, bottom = b * k,
+            cornerRadius = CornerRadius(radius * k, radius * k)
+        )
+    )
+}
+
+/**
+ * The twelve doodles, each an original stroke drawing on a 24×24 grid,
+ * returned as paths of edge [basePx]. Order matches the indices used by
+ * [buildDoodlePlacements]: plane, lock, bubble, envelope, globe, bluetooth,
+ * music note, star, camera, handset, heart, smiley.
+ */
+private fun buildDoodleGlyphs(basePx: Float): List<Path> {
+    val k = basePx / 24f
+    return listOf(
+        // Paper plane, with its fold line.
+        doodlePath() {
+            moveTo(2f * k, 12f * k)
+            lineTo(22f * k, 3f * k)
+            lineTo(15f * k, 21f * k)
+            lineTo(11f * k, 15f * k)
+            close()
+            line(k, 11f, 15f, 22f, 3f)
+        },
+        // Padlock: rounded body, arched shackle, keyhole.
+        doodlePath() {
+            roundRect(k, 5f, 11f, 19f, 21f, 2f)
+            moveTo(8f * k, 12f * k)
+            lineTo(8f * k, 9.5f * k)
+            arcTo(Rect(8f * k, 3.5f * k, 16f * k, 11.5f * k), 180f, 180f, false)
+            lineTo(16f * k, 12f * k)
+            oval(k, 11f, 14.5f, 13f, 16.5f)
+        },
+        // Chat bubble with a tail.
+        doodlePath() {
+            roundRect(k, 3f, 5f, 21f, 17f, 4f)
+            moveTo(8f * k, 17f * k)
+            lineTo(7f * k, 21f * k)
+            lineTo(13f * k, 17f * k)
+        },
+        // Envelope with its V flap.
+        doodlePath() {
+            addRect(Rect(3f * k, 7f * k, 21f * k, 18f * k))
+            moveTo(3f * k, 7.5f * k)
+            lineTo(12f * k, 13.5f * k)
+            lineTo(21f * k, 7.5f * k)
+        },
+        // Globe: outline, meridian ellipse, equator.
+        doodlePath() {
+            oval(k, 4f, 4f, 20f, 20f)
+            oval(k, 8.5f, 4f, 15.5f, 20f)
+            line(k, 4f, 12f, 20f, 12f)
+        },
+        // Bluetooth rune: stem with the two crossed triangles.
+        doodlePath() {
+            line(k, 12f, 3f, 12f, 21f)
+            moveTo(12f * k, 4f * k)
+            lineTo(17f * k, 9f * k)
+            lineTo(12f * k, 14f * k)
+            moveTo(12f * k, 10f * k)
+            lineTo(17f * k, 15f * k)
+            lineTo(12f * k, 20f * k)
+        },
+        // Pair of eighth notes: two heads, two stems, a double beam.
+        doodlePath() {
+            oval(k, 4f, 15.5f, 9f, 19.5f)
+            oval(k, 15f, 13.5f, 20f, 17.5f)
+            line(k, 9f, 17f, 9f, 6f)
+            line(k, 20f, 15f, 20f, 4f)
+            line(k, 9f, 6f, 20f, 4f)
+            line(k, 9f, 8.5f, 20f, 6.5f)
+        },
+        // Five-point star.
+        doodlePath() {
+            val cx = 12f
+            val cy = 12f
+            val outer = 9f
+            val inner = 3.8f
+            for (i in 0 until 10) {
+                val angle = Math.toRadians(-90.0 + i * 36.0)
+                val rad = if (i % 2 == 0) outer else inner
+                val x = (cx + rad * cos(angle).toFloat()) * k
+                val y = (cy + rad * sin(angle).toFloat()) * k
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        },
+        // Camera: body, top bump, lens, flash dot.
+        doodlePath() {
+            roundRect(k, 3f, 9f, 21f, 19f, 2.5f)
+            moveTo(9f * k, 9f * k)
+            lineTo(10.5f * k, 6f * k)
+            lineTo(13.5f * k, 6f * k)
+            lineTo(15f * k, 9f * k)
+            oval(k, 9f, 11f, 15f, 17f)
+            oval(k, 17.3f, 10.3f, 18.7f, 11.7f)
+        },
+        // Phone handset: two nested receiver curves.
+        doodlePath() {
+            moveTo(6f * k, 5f * k)
+            quadraticTo(12f * k, 17f * k, 18f * k, 5f * k)
+            line(k, 6f, 5f, 4.3f, 8.7f)
+            line(k, 18f, 5f, 19.7f, 8.7f)
+            moveTo(7.6f * k, 7.6f * k)
+            quadraticTo(12f * k, 16.4f * k, 16.4f * k, 7.6f * k)
+        },
+        // Heart.
+        doodlePath() {
+            moveTo(12f * k, 20f * k)
+            cubicTo(4f * k, 14.5f * k, 3.5f * k, 9f * k, 6.5f * k, 6f * k)
+            cubicTo(8.8f * k, 3.8f * k, 11.5f * k, 4.5f * k, 12f * k, 7f * k)
+            cubicTo(12.5f * k, 4.5f * k, 15.2f * k, 3.8f * k, 17.5f * k, 6f * k)
+            cubicTo(20.5f * k, 9f * k, 20f * k, 14.5f * k, 12f * k, 20f * k)
+            close()
+        },
+        // Smiley: face, two eyes, smile arc.
+        doodlePath() {
+            oval(k, 4f, 4f, 20f, 20f)
+            oval(k, 8.8f, 9.3f, 10.4f, 10.9f)
+            oval(k, 13.6f, 9.3f, 15.2f, 10.9f)
+            arcTo(Rect(8f * k, 9f * k, 16f * k, 17f * k), 20f, 140f, true)
+        }
+    )
 }
 
 /**
