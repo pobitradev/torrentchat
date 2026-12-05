@@ -90,6 +90,10 @@ val sharedSourceIncludes = listOf(
     "com/bitchat/android/noise/**",
     "com/bitchat/android/crypto/**",
     "com/bitchat/android/identity/**",
+    // Friend gate (Phase 2): FriendGateProvider in identity/ references the
+    // contacts package, so wear's mirror needs it too — without this the
+    // wear compile fails on unresolved FriendGate/FileFriendStore references.
+    "com/bitchat/android/contacts/**",
     "com/bitchat/android/mesh/**",
     "com/bitchat/android/model/**",
     "com/bitchat/android/sync/**",
