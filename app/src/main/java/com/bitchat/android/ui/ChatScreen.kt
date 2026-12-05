@@ -131,8 +131,8 @@ fun ChatScreen(viewModel: ChatViewModel) {
     // identity storage is unavailable; the Requests screen then shows
     // its unavailable state instead of failing.
     var showRequests by remember { mutableStateOf(false) }
-    val friendGate = remember {
-        val appContext = LocalContext.current.applicationContext
+    val appContext = LocalContext.current.applicationContext
+    val friendGate = remember(appContext) {
         try {
             com.bitchat.android.identity.FriendGateProvider.get(appContext)
         } catch (_: Exception) {
