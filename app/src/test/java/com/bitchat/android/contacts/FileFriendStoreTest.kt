@@ -174,4 +174,63 @@ class FileFriendStoreTest {
         // In-memory the mutation still holds; disk simply could not take it.
         assertEquals(listOf("mina7"), store.all().map { it.handle })
     }
+
+    @Test
+    fun `clear empties the store and deletes the file`() {
+        val file = tempStoreFile()
+        val store = FileFriendStore(file)
+        store.put(relation("mina7", FriendRelation.State.FRIENDS))
+        store.put(relation("rafi2", FriendRelation.State.REQUEST_RECEIVED))
+        assertTrue(file.isFile)
+
+        assertTrue(store.clear())
+        assertTrue(store.all().isEmpty())
+        assertNull(store.get("mina7"))
+        assertFalse(file.exists())
+
+        // A fresh store over the same path is a first run, not a resurrection.
+        assertTrue(FileFriendStore(file).all().isEmpty())
+    }
+
+    @Test
+    fun `clear on a never-written store is harmless and true`() {
+        val file = tempStoreFile()
+        val store = FileFriendStore(file)
+
+        assertTrue(store.clear())
+        assertTrue(store.all().isEmpty())
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `store stays usable after clear - only post-clear relations persist`() {
+        val file = tempStoreFile()
+        val store = FileFriendStore(file)
+        store.put(relation("mina7", FriendRelation.State.FRIENDS))
+        assertTrue(store.clear())
+
+        // A caller still holding this store writes only what came after
+        // the wipe: the cleared relations cannot come back.
+        store.put(relation("nila8", FriendRelation.State.REQUEST_SENT, updatedAt = 999L))
+        val reloaded = FileFriendStore(file)
+        assertEquals(
+            listOf(relation("nila8", FriendRelation.State.REQUEST_SENT, updatedAt = 999L)),
+            reloaded.all()
+        )
+    }
+
+    @Test
+    fun `clear removes the temp file too`() {
+        val file = tempStoreFile()
+        val store = FileFriendStore(file)
+        store.put(relation("mina7", FriendRelation.State.FRIENDS))
+        // A leftover half-written copy from an interrupted persist.
+        val temp = File(file.parentFile, file.name + ".tmp")
+        temp.writeText("mina7|FRIENDS|0|1735689600000\n")
+        assertTrue(temp.isFile)
+
+        assertTrue(store.clear())
+        assertFalse(file.exists())
+        assertFalse(temp.exists())
+    }
 }

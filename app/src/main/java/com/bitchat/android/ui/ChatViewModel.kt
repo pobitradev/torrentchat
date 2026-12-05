@@ -1574,6 +1574,21 @@ class ChatViewModel(
         
         // Clear all cryptographic data
         if (!clearAllCryptographicData()) wipeComplete = false
+
+        // Clear the friend gate's list. It lives in its own file beside
+        // the identity storage (FriendGateProvider), not in the identity
+        // preferences, so it is wiped as its own stage and reports like
+        // every other stage: a friend list surviving the wipe would keep
+        // the wiped identity's social graph on the device.
+        try {
+            if (!com.bitchat.android.identity.FriendGateProvider
+                    .clearOnPanic(getApplication())
+            ) {
+                wipeComplete = false
+            }
+        } catch (_: Exception) {
+            wipeComplete = false
+        }
         
         // Clear all notifications
         notificationManager.clearAllNotifications(removeConversationShortcuts = true)

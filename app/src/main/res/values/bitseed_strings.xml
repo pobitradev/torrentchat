@@ -78,6 +78,23 @@
     <string name="bitseed_advanced_settings_body">Proof of work, Tor and spam filter</string>
     <string name="bitseed_back_to_settings">Settings</string>
 
+    <!-- Friend requests: the gate's waiting room (Phase 2 slice 4) -->
+    <string name="bitseed_requests_title">Friend requests</string>
+    <string name="bitseed_requests_card_body">See who asked to be your friend</string>
+    <string name="bitseed_requests_card_waiting">%1$d waiting for your answer</string>
+    <string name="bitseed_requests_incoming_title">Waiting for you</string>
+    <string name="bitseed_requests_outgoing_title">You asked</string>
+    <string name="bitseed_requests_accept">Accept</string>
+    <string name="bitseed_requests_decline">Decline</string>
+    <string name="bitseed_requests_pending">Waiting for their answer</string>
+    <string name="bitseed_requests_decline_note">Declining just removes the request. Nothing is sent back.</string>
+    <string name="bitseed_requests_incoming_empty">No one is waiting for your answer.</string>
+    <string name="bitseed_requests_outgoing_empty">You have not asked anyone yet.</string>
+    <string name="bitseed_requests_empty_title">No friend requests</string>
+    <string name="bitseed_requests_empty_body">When someone asks to be your friend, their request waits here. Nobody can message you until you accept.</string>
+    <string name="bitseed_requests_unavailable_title">Requests are not available</string>
+    <string name="bitseed_requests_unavailable_body">Friend requests could not be opened right now. Try again in a moment.</string>
+
     <!-- Dialogs -->
     <string name="bitseed_panic_title">Erase everything?</string>
     <string name="bitseed_panic_body">This erases everything on this phone — your name, keys, chats and settings. There is no undo and no server backup.</string>

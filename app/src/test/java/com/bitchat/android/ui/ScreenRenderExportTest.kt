@@ -48,6 +48,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.R
+import com.bitchat.android.contacts.FriendGate
+import com.bitchat.android.contacts.InMemoryFriendStore
 import com.bitchat.android.core.ui.component.button.CloseButton
 import com.bitchat.android.model.BitchatMessage
 import com.bitchat.android.model.BitchatMessageType
@@ -110,6 +112,24 @@ class ScreenRenderExportTest {
             System.getProperty("user.dir"),
             "build/reports/tests/bitsmsg-screens"
         )
+
+    // Requests fixtures (Phase 2 slice 4): real FriendGates over the
+    // in-memory store, seeded with synthetic handles only — the same
+    // gate the production screen reads, never the production store.
+    // Two people waiting for an answer, one person asked.
+    private val sampleRequestsGate: FriendGate = FriendGate(
+        InMemoryFriendStore(),
+        ownHandle = { "me42" }
+    ).apply {
+        receiveRequest("mina7")
+        receiveRequest("rafi2")
+        sendRequest("kamal4")
+    }
+
+    private val sampleEmptyRequestsGate: FriendGate = FriendGate(
+        InMemoryFriendStore(),
+        ownHandle = { "me42" }
+    )
 
     // Round 11 — condition-gated capture. The fixed 500 ms pump in capture()
     // raced the state-driven recomposition: run 46664778310 drew the PREVIOUS
@@ -275,6 +295,7 @@ class ScreenRenderExportTest {
                             ChatsHomeScreen(
                                 viewModel = viewModel,
                                 onOpenNearby = {},
+                                onOpenRequests = {},
                                 onShowAppInfo = {},
                                 onPanicClear = {},
                                 onShowVerification = {}
@@ -330,6 +351,17 @@ class ScreenRenderExportTest {
                         6 -> if (viewModel != null) {
                             SampleChatThread(viewModel = viewModel)
                         }
+                        // 8/9. Requests (Phase 2 slice 4): the real
+                        // RequestsScreen over the seeded gates above —
+                        // populated (waiting + asked) and empty.
+                        7 -> RequestsScreen(
+                            gate = sampleRequestsGate,
+                            onBack = {}
+                        )
+                        8 -> RequestsScreen(
+                            gate = sampleEmptyRequestsGate,
+                            onBack = {}
+                        )
                         else -> Box(modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -358,6 +390,10 @@ class ScreenRenderExportTest {
         //    exists only in this test's synthetic data)
         // 07 "Signal is back near the river gate" (a sample message body,
         //    likewise test-only)
+        // 08 "@mina7" (a seeded incoming request handle, test-only data;
+        //    the thread export shows the name "Mina" but never "@mina7")
+        // 09 "No friend requests" (the Requests empty-state title; the
+        //    populated Requests export never renders it)
         showScreen(0, "01-welcome", "What should people call you?", results)
 
         if (viewModel != null) {
@@ -388,6 +424,12 @@ class ScreenRenderExportTest {
             results += "06-chats-populated.png SKIPPED (no view model)"
             results += "07-chat-thread.png SKIPPED (no view model)"
         }
+
+        // The Requests exports need no view model — the screen reads the
+        // gate directly — so they render even when the view model could
+        // not be built in this environment.
+        showScreen(7, "08-requests-populated", "@mina7", results)
+        showScreen(8, "09-requests-empty", "No friend requests", results)
 
         File(outDir, "index.txt").writeText(results.joinToString("\n"))
     }

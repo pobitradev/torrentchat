@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,7 @@ import kotlinx.coroutines.launch
 fun ChatsHomeScreen(
     viewModel: ChatViewModel,
     onOpenNearby: () -> Unit,
+    onOpenRequests: () -> Unit,
     onShowAppInfo: () -> Unit,
     onPanicClear: () -> Unit,
     onShowVerification: () -> Unit,
@@ -111,6 +113,23 @@ fun ChatsHomeScreen(
     var pendingConversationDelete by remember {
         mutableStateOf<ConversationSummary?>(null)
     }
+    // The friend gate's waiting count, for the Requests doorway card
+    // below. Read from the app-level gate (identity layer) during
+    // composition — the store is in-memory here, so this is cheap, and
+    // returning from the Requests screen recomposes the home, so the
+    // count is fresh after every accept/decline. Null when identity
+    // storage is unavailable: the card then simply shows no count.
+    val context = LocalContext.current
+    val friendRequestsModel = remember {
+        try {
+            com.bitchat.android.contacts.FriendRequestsModel(
+                com.bitchat.android.identity.FriendGateProvider.get(context)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val incomingRequestCount = friendRequestsModel?.incomingCount() ?: 0
     var conversationQuery by rememberSaveable { mutableStateOf("") }
     val filteredConversations = remember(conversations, conversationQuery) {
         val query = conversationQuery.trim()
@@ -327,6 +346,17 @@ fun ChatsHomeScreen(
                 item(key = "nearby_room") {
                     NearbyRoomCard(
                         onClick = onOpenNearby,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                    )
+                }
+
+                // The friend gate's doorway, in the same card family as
+                // the Nearby room: who asked to be your friend, and how
+                // many are still waiting for an answer.
+                item(key = "friend_requests_room") {
+                    FriendRequestsCard(
+                        incomingCount = incomingRequestCount,
+                        onClick = onOpenRequests,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                     )
                 }
@@ -669,6 +699,102 @@ internal fun NearbyRoomCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * The doorway into the Requests screen from the Chats home: the same
+ * flat card family as [NearbyRoomCard] — glyph in a soft disc, a title,
+ * one plain line, a chevron. The line carries the waiting count when
+ * anyone is waiting, so the door itself says whether it needs you.
+ */
+@Composable
+internal fun FriendRequestsCard(
+    incomingCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(colorScheme.surfaceVariant, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_spec_people),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.bitseed_requests_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (incomingCount > 0) {
+                        stringResource(
+                            R.string.bitseed_requests_card_waiting,
+                            incomingCount
+                        )
+                    } else {
+                        stringResource(R.string.bitseed_requests_card_body)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 13.sp,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (incomingCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .background(colorScheme.primary, CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (incomingCount > 99) {
+                            "99+"
+                        } else {
+                            incomingCount.toString()
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
             }
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,

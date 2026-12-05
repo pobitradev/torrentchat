@@ -125,14 +125,31 @@ fun ChatScreen(viewModel: ChatViewModel) {
     // carries identity and settings. A channel (mesh or location) always takes
     // the full screen, like a conversation, and hides the bottom bar.
     var homeDestination by remember { mutableStateOf(HomeDestination.Chats) }
+    // Friend requests: a full-screen destination like a conversation,
+    // entered from the Chats home's doorway card, over the app-level
+    // friend gate (identity layer). The gate degrades to null when
+    // identity storage is unavailable; the Requests screen then shows
+    // its unavailable state instead of failing.
+    var showRequests by remember { mutableStateOf(false) }
+    val friendGate = remember {
+        val appContext = LocalContext.current.applicationContext
+        try {
+            com.bitchat.android.identity.FriendGateProvider.get(appContext)
+        } catch (_: Exception) {
+            null
+        }
+    }
     val locationChannelSelected = selectedLocationChannel is ChannelID.Location
     val nearbyActive = homeDestination == HomeDestination.Nearby &&
         currentChannel == null && !locationChannelSelected
     val showTimeline = currentChannel != null || locationChannelSelected || nearbyActive
-    val showBottomBar = !showTimeline
+    val showBottomBar = !showTimeline && !showRequests
 
     BackHandler(enabled = nearbyActive) {
         homeDestination = HomeDestination.Chats
+    }
+    BackHandler(enabled = showRequests) {
+        showRequests = false
     }
     val context = LocalContext.current
     val locationManager = remember { LocationChannelManager.getInstance(context) }
@@ -322,11 +339,18 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 )
         ) {
           Box(modifier = Modifier.weight(1f)) {
-            if (!showTimeline && homeDestination == HomeDestination.Chats) {
+            if (showRequests) {
+                // Friend requests — the gate's waiting room, full screen.
+                RequestsScreen(
+                    gate = friendGate,
+                    onBack = { showRequests = false }
+                )
+            } else if (!showTimeline && homeDestination == HomeDestination.Chats) {
                 // The Chats home — the app's face (approved v3 mockup, Keet flow).
                 ChatsHomeScreen(
                     viewModel = viewModel,
                     onOpenNearby = { homeDestination = HomeDestination.Nearby },
+                    onOpenRequests = { showRequests = true },
                     onShowAppInfo = { viewModel.showAppInfo() },
                     onPanicClear = { showPanicConfirmation = true },
                     onShowVerification = { viewModel.showVerificationSheet() }

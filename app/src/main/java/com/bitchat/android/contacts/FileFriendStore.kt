@@ -80,6 +80,36 @@ class FileFriendStore(private val file: File) : FriendStore {
         relations.values.toList()
     }
 
+    /**
+     * Forget everything: the in-memory relations and the file itself.
+     *
+     * This is the panic wipe's handle on the friend list. After a clear,
+     * this store behaves like a first-run store — a later mutation writes
+     * a fresh file holding only post-clear relations, so a stale caller
+     * still holding this store cannot resurrect what was wiped. The temp
+     * file goes too, so no half-written copy of the list survives either.
+     *
+     * Returns true only when the file is actually gone. If the delete
+     * fails, the in-memory state is still cleared, but the records remain
+     * on disk and the caller is told so — a wipe that did not land must
+     * never be reported as one that did.
+     */
+    fun clear(): Boolean = synchronized(lock) {
+        relations.clear()
+        try {
+            File(file.parentFile, file.name + TEMP_SUFFIX).delete()
+        } catch (_: Exception) {
+            // A leftover temp file is removed below only if it is the
+            // target itself; failing that, the existence check decides.
+        }
+        val deleted = try {
+            !file.exists() || file.delete()
+        } catch (_: Exception) {
+            false
+        }
+        deleted && !file.exists()
+    }
+
     private fun load() {
         val lines = try {
             if (!file.isFile) return
