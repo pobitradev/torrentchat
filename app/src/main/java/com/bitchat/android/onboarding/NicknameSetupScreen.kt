@@ -39,13 +39,15 @@ import com.bitchat.android.ui.BitSeedSplashHeader
  *
  * Pure presentation: [onStart] hands the chosen name to the existing
  * ChatViewModel.setNickname path in MainActivity and the onboarding flow
- * continues exactly as before.
+ * continues exactly as before. [onSkip] keeps the engine's automatic name
+ * and continues the same way — the prompt is a question, not a gate.
  */
 @Composable
 fun NicknameSetupScreen(
     modifier: Modifier,
     currentNickname: String,
-    onStart: (String) -> Unit
+    onStart: (String) -> Unit,
+    onSkip: () -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var name by remember {
@@ -136,6 +138,21 @@ fun NicknameSetupScreen(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
+            )
+        }
+
+        // Skippable (WhatsApp-seamless rule): the name prompt is the one
+        // first-run question, never a wall. Skipping keeps the engine's
+        // automatic name; Profile keeps offering "Set your name" until
+        // the user picks one.
+        androidx.compose.material3.TextButton(
+            onClick = onSkip,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.bitseed_nickname_skip),
+                style = MaterialTheme.typography.labelLarge,
+                color = colorScheme.onSurfaceVariant
             )
         }
     }

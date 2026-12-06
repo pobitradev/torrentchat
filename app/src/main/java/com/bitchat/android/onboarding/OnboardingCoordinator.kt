@@ -208,26 +208,24 @@ class OnboardingCoordinator(
     }
 
     /**
-     * Handle permission denial scenarios
+     * Handle permission denial scenarios.
+     *
+     * Seamless rule: a denial is not a dead end. The partial-grant path
+     * already proceeds ("let the user experience the limitations"); a
+     * critical denial now does the same, because the missing permission
+     * has an inline one-tap remedy where it matters — MeshReadiness
+     * renders "Bluetooth permission needed / Allow Bluetooth" on the
+     * Nearby room and Chats home. Landing on the chats with a visible
+     * fix beats an error wall that offers only Settings.
      */
     private fun handlePermissionDenial(permissions: Map<String, Boolean>) {
         val deniedCritical = permissions.filter { !it.value && getCriticalPermissions().contains(it.key) }
-        
+
         if (deniedCritical.isNotEmpty()) {
-            val message = buildString {
-                append("Critical permissions were denied. bitchat requires these permissions to function:\n")
-                deniedCritical.keys.forEach { permission ->
-                    append("- ${getPermissionDisplayName(permission)}\n")
-                }
-                append("\nPlease grant these permissions in Settings to use bitchat.")
-            }
-            
-            Log.e(TAG, "Critical permissions denied: $deniedCritical")
-            onOnboardingFailed(message)
-        } else {
-            // Shouldn't happen given our logic above, but handle gracefully
-            completeOnboarding()
+            Log.e(TAG, "Critical permissions denied: $deniedCritical — proceeding; " +
+                "the inline permission fix-it remains available in the app")
         }
+        completeOnboarding()
     }
 
     /**

@@ -28,7 +28,6 @@ import com.bitchat.android.onboarding.BluetoothCheckScreen
 import com.bitchat.android.onboarding.BluetoothStatus
 import com.bitchat.android.onboarding.BluetoothStatusManager
 import com.bitchat.android.onboarding.BatteryOptimizationManager
-import com.bitchat.android.onboarding.BatteryOptimizationPreferenceManager
 import com.bitchat.android.onboarding.BatteryOptimizationScreen
 import com.bitchat.android.onboarding.BatteryOptimizationStatus
 import com.bitchat.android.onboarding.BackgroundLocationPermissionScreen
@@ -255,6 +254,12 @@ class MainActivity : OrientationAwareActivity() {
                         chatViewModel.setNickname(name)
                         markWelcomeDone()
                         proceedWithPermissionCheck()
+                    },
+                    onSkip = {
+                        // Keep the engine's automatic name and move on;
+                        // Profile offers "Set your name" until one is picked.
+                        markWelcomeDone()
+                        proceedWithPermissionCheck()
                     }
                 )
             }
@@ -404,7 +409,12 @@ class MainActivity : OrientationAwareActivity() {
     }
     
     /**
-     * Check Bluetooth status and proceed with onboarding flow
+     * Check Bluetooth status and proceed with onboarding flow.
+     *
+     * Seamless rule: this never parks the app on the Bluetooth check
+     * screen. Bluetooth being off is an inline fix-it on the Nearby room
+     * and Chats home (MeshReadiness), not a wall between the user and
+     * their chats — so the status is recorded and the flow moves on.
      */
     private fun checkBluetoothAndProceed() {
         // Check if user has skipped Bluetooth check for this session
@@ -419,34 +429,12 @@ class MainActivity : OrientationAwareActivity() {
             proceedWithPermissionCheck()
             return
         }
-        
-        // For existing users, check Bluetooth status first
+
+        // For existing users, record Bluetooth status, then proceed —
+        // whatever it is. The check screens are no longer on this path.
         bluetoothStatusManager.logBluetoothStatus()
         mainViewModel.updateBluetoothStatus(bluetoothStatusManager.checkBluetoothStatus())
-        
-        val bleRequired = try { com.bitchat.android.ui.debug.DebugPreferenceManager.getBleEnabled(true) } catch (_: Exception) { true }
-        if (!bleRequired) {
-            // Skip BLE checks entirely when BLE is disabled in debug settings
-            checkLocationAndProceed()
-            return
-        }
-        when (mainViewModel.bluetoothStatus.value) {
-            BluetoothStatus.ENABLED -> {
-                // Bluetooth is enabled, check location services next
-                checkLocationAndProceed()
-            }
-            BluetoothStatus.DISABLED -> {
-                // Show Bluetooth enable screen (should have permissions as existing user)
-                mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
-                mainViewModel.updateBluetoothLoading(false)
-            }
-            BluetoothStatus.NOT_SUPPORTED -> {
-                // Device doesn't support Bluetooth
-                android.util.Log.e("MainActivity", "Bluetooth not supported")
-                mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
-                mainViewModel.updateBluetoothLoading(false)
-            }
-        }
+        checkLocationAndProceed()
     }
     
     // BitsMsg v3 welcome step: shown once, on first launch, before permissions.
@@ -505,7 +493,15 @@ class MainActivity : OrientationAwareActivity() {
     }
 
     /**
-     * Check Location services status and proceed with onboarding flow
+     * Check Location services status and proceed with onboarding flow.
+     *
+     * Seamless rule: never a wall. On Android 12+ BLE discovery does not
+     * depend on Location services at all (BLUETOOTH_SCAN is declared
+     * neverForLocation; see BlePermissionRequirements). Pre-Android 12 it
+     * genuinely does — but even there the fix belongs inline, where
+     * discovery is used: MeshReadiness carries a LOCATION_OFF blocker
+     * with an "Open Location settings" action on Nearby and Chats home.
+     * So the status is recorded and the flow moves on either way.
      */
     private fun checkLocationAndProceed() {
         // For first-time users, skip location check and go straight to permissions
@@ -515,40 +511,10 @@ class MainActivity : OrientationAwareActivity() {
             return
         }
 
-        // On Android 12+ BLE discovery does not depend on Location services
-        // (BLUETOOTH_SCAN is declared neverForLocation; see
-        // BlePermissionRequirements). Parking the whole app on the location
-        // screen there — it has no skip path — left the mesh permanently
-        // unstarted for anyone who keeps Location off. The location gate
-        // below only applies where the platform actually requires it.
-        if (!com.bitchat.android.mesh.BlePermissionRequirements
-                .locationServicesRequired(android.os.Build.VERSION.SDK_INT)
-        ) {
-            checkBatteryOptimizationAndProceed()
-            return
-        }
-
-        // For existing users, check location status
+        // For existing users, record location status, then proceed.
         locationStatusManager.logLocationStatus()
         mainViewModel.updateLocationStatus(locationStatusManager.checkLocationStatus())
-        
-        when (mainViewModel.locationStatus.value) {
-            LocationStatus.ENABLED -> {
-                // Location services enabled, check battery optimization next
-                checkBatteryOptimizationAndProceed()
-            }
-            LocationStatus.DISABLED -> {
-                // Show location enable screen (should have permissions as existing user)
-                mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
-                mainViewModel.updateLocationLoading(false)
-            }
-            LocationStatus.NOT_AVAILABLE -> {
-                // Device doesn't support location services (very unusual)
-                Log.e("MainActivity", "Location services not available")
-                mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
-                mainViewModel.updateLocationLoading(false)
-            }
-        }
+        checkBatteryOptimizationAndProceed()
     }
 
     /**
@@ -563,96 +529,63 @@ class MainActivity : OrientationAwareActivity() {
     }
 
     /**
-     * Handle Location disabled callback
+     * Handle Location disabled callback.
+     *
+     * Seamless rule: a failed enable request is not a wall and not an
+     * error screen — the flow proceeds, and the inline Location fix-it
+     * (MeshReadiness) stays available where discovery is used.
      */
     private fun handleLocationDisabled(message: String) {
         Log.w("MainActivity", "Location services disabled or failed: $message")
         mainViewModel.updateLocationLoading(false)
         mainViewModel.updateLocationStatus(locationStatusManager.checkLocationStatus())
-
-        when {
-            mainViewModel.locationStatus.value == LocationStatus.NOT_AVAILABLE -> {
-                // Show permanent error for devices without location services
-                mainViewModel.updateErrorMessage(message)
-                mainViewModel.updateOnboardingState(OnboardingState.ERROR)
-            }
-            else -> {
-                // Stay on location check screen for retry
-                mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
-            }
-        }
+        checkBatteryOptimizationAndProceed()
     }
     
     /**
-     * Handle Bluetooth disabled callback
+     * Handle Bluetooth disabled callback.
+     *
+     * Seamless rule: never a wall. If the enable request failed for a
+     * permission reason during first-run, the permission flow is next
+     * anyway; in every other case the flow proceeds and the inline
+     * Bluetooth fix-it (MeshReadiness) carries the remedy.
      */
     private fun handleBluetoothDisabled(message: String) {
         Log.w("MainActivity", "Bluetooth disabled or failed: $message")
         mainViewModel.updateBluetoothLoading(false)
         mainViewModel.updateBluetoothStatus(bluetoothStatusManager.checkBluetoothStatus())
-        
-        when {
-            mainViewModel.bluetoothStatus.value == BluetoothStatus.NOT_SUPPORTED -> {
-                // Show permanent error for unsupported devices
-                mainViewModel.updateErrorMessage(message)
-                mainViewModel.updateOnboardingState(OnboardingState.ERROR)
-            }
-            message.contains("Permission") && permissionManager.isFirstTimeLaunch() -> {
-                // During first-time onboarding, if Bluetooth enable fails due to permissions,
-                // proceed to permission explanation screen where user will grant permissions first
-                proceedWithPermissionCheck()
-            }
-            message.contains("Permission") -> {
-                // For existing users, redirect to permission explanation to grant missing permissions
-                mainViewModel.updateOnboardingState(OnboardingState.PERMISSION_EXPLANATION)
-            }
-            else -> {
-                // Stay on Bluetooth check screen for retry
-                mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
-            }
+
+        if (message.contains("Permission") && permissionManager.isFirstTimeLaunch()) {
+            // During first-time onboarding, if Bluetooth enable fails due to permissions,
+            // proceed to permission explanation screen where user will grant permissions first
+            proceedWithPermissionCheck()
+        } else {
+            checkLocationAndProceed()
         }
     }
     
     private fun handleOnboardingComplete() {
-        // After permissions are granted, re-check Bluetooth, Location, and Battery Optimization status
-        val currentBluetoothStatus = bluetoothStatusManager.checkBluetoothStatus()
-        val currentLocationStatus = locationStatusManager.checkLocationStatus()
-        val currentBatteryOptimizationStatus = when {
-            !batteryOptimizationManager.isBatteryOptimizationSupported() -> BatteryOptimizationStatus.NOT_SUPPORTED
-            batteryOptimizationManager.isBatteryOptimizationDisabled() -> BatteryOptimizationStatus.DISABLED
-            else -> BatteryOptimizationStatus.ENABLED
-        }
-        
-        val bleRequired2 = try { com.bitchat.android.ui.debug.DebugPreferenceManager.getBleEnabled(true) } catch (_: Exception) { true }
-        when {
-            bleRequired2 && currentBluetoothStatus != BluetoothStatus.ENABLED -> {
-                // Bluetooth still disabled, but now we have permissions to enable it
-                mainViewModel.updateBluetoothStatus(currentBluetoothStatus)
-                mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
-                mainViewModel.updateBluetoothLoading(false)
+        // Seamless rule: permissions are done — initialize, whatever the
+        // Bluetooth / Location / battery-optimization state is. None of
+        // them is a wall any more: Bluetooth and Location problems are
+        // inline fix-its where discovery is used (MeshReadiness), and
+        // battery optimization is a recommendation, not a gate — the
+        // foreground service runs without the exemption, just less
+        // reliably in deep doze. The statuses are still recorded for
+        // the surfaces that read them.
+        mainViewModel.updateBluetoothStatus(bluetoothStatusManager.checkBluetoothStatus())
+        mainViewModel.updateLocationStatus(locationStatusManager.checkLocationStatus())
+        mainViewModel.updateBatteryOptimizationStatus(
+            when {
+                !batteryOptimizationManager.isBatteryOptimizationSupported() ->
+                    BatteryOptimizationStatus.NOT_SUPPORTED
+                batteryOptimizationManager.isBatteryOptimizationDisabled() ->
+                    BatteryOptimizationStatus.DISABLED
+                else -> BatteryOptimizationStatus.ENABLED
             }
-            currentLocationStatus != LocationStatus.ENABLED &&
-                com.bitchat.android.mesh.BlePermissionRequirements
-                    .locationServicesRequired(android.os.Build.VERSION.SDK_INT) -> {
-                // Location services still disabled, but now we have permissions to enable it.
-                // Only enforced where BLE scanning actually requires it (pre-Android 12);
-                // on Android 12+ discovery works with Location off (neverForLocation).
-                mainViewModel.updateLocationStatus(currentLocationStatus)
-                mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
-                mainViewModel.updateLocationLoading(false)
-            }
-            currentBatteryOptimizationStatus == BatteryOptimizationStatus.ENABLED -> {
-                // Battery optimization still enabled, show battery optimization screen
-                mainViewModel.updateBatteryOptimizationStatus(currentBatteryOptimizationStatus)
-                mainViewModel.updateOnboardingState(OnboardingState.BATTERY_OPTIMIZATION_CHECK)
-                mainViewModel.updateBatteryOptimizationLoading(false)
-            }
-            else -> {
-                // Both are enabled, proceed to app initialization
-                mainViewModel.updateOnboardingState(OnboardingState.INITIALIZING)
-                initializeApp()
-            }
-        }
+        )
+        mainViewModel.updateOnboardingState(OnboardingState.INITIALIZING)
+        initializeApp()
     }
     
     private fun handleOnboardingFailed(message: String) {
@@ -678,23 +611,14 @@ class MainActivity : OrientationAwareActivity() {
     }
     
     /**
-     * Check Battery Optimization status and proceed with onboarding flow
+     * Check Battery Optimization status and proceed with onboarding flow.
+     *
+     * Seamless rule: battery optimization is a recommendation, never a
+     * gate — the screen is no longer on the startup path. The status is
+     * recorded (Settings can still surface the recommendation) and the
+     * flow proceeds.
      */
     private fun checkBatteryOptimizationAndProceed() {
-        // For first-time users, skip battery optimization check and go straight to permissions
-        // We'll check battery optimization after permissions are granted
-        if (permissionManager.isFirstTimeLaunch()) {
-            proceedWithPermissionCheck()
-            return
-        }
-
-        // Check if user has previously skipped battery optimization
-        if (BatteryOptimizationPreferenceManager.isSkipped(this)) {
-            proceedWithPermissionCheck()
-            return
-        }
-        
-        // For existing users, check battery optimization status
         batteryOptimizationManager.logBatteryOptimizationStatus()
         val currentBatteryOptimizationStatus = when {
             !batteryOptimizationManager.isBatteryOptimizationSupported() -> BatteryOptimizationStatus.NOT_SUPPORTED
@@ -702,18 +626,7 @@ class MainActivity : OrientationAwareActivity() {
             else -> BatteryOptimizationStatus.ENABLED
         }
         mainViewModel.updateBatteryOptimizationStatus(currentBatteryOptimizationStatus)
-        
-        when (currentBatteryOptimizationStatus) {
-            BatteryOptimizationStatus.DISABLED, BatteryOptimizationStatus.NOT_SUPPORTED -> {
-                // Battery optimization is disabled or not supported, proceed with permission check
-                proceedWithPermissionCheck()
-            }
-            BatteryOptimizationStatus.ENABLED -> {
-                // Show battery optimization disable screen
-                mainViewModel.updateOnboardingState(OnboardingState.BATTERY_OPTIMIZATION_CHECK)
-                mainViewModel.updateBatteryOptimizationLoading(false)
-            }
-        }
+        proceedWithPermissionCheck()
     }
     
     /**
@@ -737,9 +650,10 @@ class MainActivity : OrientationAwareActivity() {
             else -> BatteryOptimizationStatus.ENABLED
         }
         mainViewModel.updateBatteryOptimizationStatus(currentStatus)
-        
-        // Stay on battery optimization check screen for retry
-        mainViewModel.updateOnboardingState(OnboardingState.BATTERY_OPTIMIZATION_CHECK)
+
+        // Seamless rule: a failed exemption request is not a wall —
+        // proceed; the recommendation can be revisited from Settings.
+        proceedWithPermissionCheck()
     }
     
     private fun initializeApp() {
@@ -755,12 +669,15 @@ class MainActivity : OrientationAwareActivity() {
                 // Initialize Location Notes Manager (extracted to separate file)
                 com.bitchat.android.nostr.LocationNotesInitializer.initialize(this@MainActivity)
                 
-                // Ensure all permissions are still granted (user might have revoked in settings)
+                // Seamless rule: missing permissions no longer fail the
+                // whole app into an error wall. Whatever can start, starts
+                // (each transport start is individually guarded below and
+                // in the foreground service); what cannot run surfaces as
+                // an inline one-tap fix where it is used (MeshReadiness on
+                // Nearby and Chats home) instead of blocking the chats.
                 if (!permissionManager.areAllPermissionsGranted()) {
                     val missing = permissionManager.getMissingPermissions()
-                    Log.w("MainActivity", "Permissions revoked during initialization: $missing")
-                    handleOnboardingFailed("Some permissions were revoked. Please grant all permissions to continue.")
-                    return@launch
+                    Log.w("MainActivity", "Starting with missing permissions: $missing")
                 }
 
                 // Set up unified mesh delegate and start enabled transports
@@ -808,33 +725,16 @@ class MainActivity : OrientationAwareActivity() {
         // Revoke stale live-location work before any resumed UI can use cached channels.
         LocationChannelManager.getInstance(applicationContext).syncPermissionState()
 
-        // Check Bluetooth and Location status on resume and handle accordingly
+        // Once the app is initialized, returning to it never re-opens a
+        // check screen: if Bluetooth or Location was switched off while
+        // backgrounded, the inline fix-its (MeshReadiness) say so where
+        // discovery is used. All that happens here is re-attaching the
+        // UI delegate and nudging Wi-Fi Aware (it self-gates on the
+        // environment).
         if (mainViewModel.onboardingState.value == OnboardingState.COMPLETE) {
             // Reattach mesh delegate to new ChatViewModel instance after Activity recreation
             try { unifiedMeshService.delegate = chatViewModel } catch (_: Exception) { }
-
-            // Check if Bluetooth was disabled while app was backgrounded
-            val currentBluetoothStatus = bluetoothStatusManager.checkBluetoothStatus()
-            val bleRequired = try { com.bitchat.android.ui.debug.DebugPreferenceManager.getBleEnabled(true) } catch (_: Exception) { true }
-            if (bleRequired && currentBluetoothStatus != BluetoothStatus.ENABLED && !mainViewModel.isBluetoothCheckSkipped.value) {
-                Log.w("MainActivity", "Bluetooth disabled while app was backgrounded")
-                mainViewModel.updateBluetoothStatus(currentBluetoothStatus)
-                mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
-                mainViewModel.updateBluetoothLoading(false)
-                return
-            }
-            
-            // Check if location services were disabled while app was backgrounded
-            val currentLocationStatus = locationStatusManager.checkLocationStatus()
-            if (currentLocationStatus != LocationStatus.ENABLED) {
-                Log.w("MainActivity", "Location services disabled while app was backgrounded")
-                mainViewModel.updateLocationStatus(currentLocationStatus)
-                mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
-                mainViewModel.updateLocationLoading(false)
-            } else {
-                // If location is enabled, ensure Wi-Fi Aware starts if it was blocked by location earlier
-                com.bitchat.android.wifiaware.WifiAwareController.startIfPossible()
-            }
+            com.bitchat.android.wifiaware.WifiAwareController.startIfPossible()
         }
     }
     
