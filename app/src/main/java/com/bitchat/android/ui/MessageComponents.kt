@@ -1,5 +1,11 @@
 package com.bitchat.android.ui
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.animation.animateColorAsState
@@ -12,7 +18,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +32,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +43,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +71,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -907,9 +920,27 @@ private fun SpamVerdict.debugLabel(): String = when (this) {
         return
     }
 
-    // Cashu tokens render as ordinary text messages in BitsMsg: the BitChat payment
-    // chip UI is hidden. Token parsing/redemption logic (CashuTokenDecoder, commands)
-    // is untouched — only this presentation branch is gone.
+    // Cashu payment tokens (upstream BitChat): a message carrying a token renders
+    // the remaining text plus a payment chip per token, with redeem/copy actions.
+    // Token parsing lives in CashuTokenDecoder (unchanged); this is its surface.
+    val cashuTokens = remember(message.content) {
+        CashuTokenDecoder.extractTokens(message.content)
+    }
+    if (cashuTokens.isNotEmpty() && message.sender != "system") {
+        CashuMessageContent(
+            message = message,
+            tokens = cashuTokens,
+            currentUserNickname = currentUserNickname,
+            meshService = meshService,
+            colorScheme = colorScheme,
+            timeFormatter = timeFormatter,
+            bubbles = bubbles,
+            onNicknameClick = onNicknameClick,
+            onMessageLongPress = onMessageLongPress,
+            modifier = modifier
+        )
+        return
+    }
 
     if (message.sender == "system") {
         // System / action events render as a centred quiet pill (the same treatment as
@@ -968,6 +999,151 @@ private fun SpamVerdict.debugLabel(): String = when (this) {
             modifier = modifier,
         )
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CashuMessageContent(
+    message: BitchatMessage,
+    tokens: List<String>,
+    currentUserNickname: String,
+    meshService: MeshService,
+    colorScheme: ColorScheme,
+    timeFormatter: SimpleDateFormat,
+    bubbles: Boolean = false,
+    onNicknameClick: ((String) -> Unit)?,
+    onMessageLongPress: ((BitchatMessage) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val remainingText = tokens.fold(message.content) { text, token ->
+        text.replace("cashu://$token", "", ignoreCase = true)
+            .replace("cashu:$token", "", ignoreCase = true)
+            .replace(token, "")
+    }.trim()
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        TextMessageLayout(
+            message = message,
+            currentUserNickname = currentUserNickname,
+            meshService = meshService,
+            colorScheme = colorScheme,
+            timeFormatter = timeFormatter,
+            bubbles = bubbles,
+            onNicknameClick = onNicknameClick,
+            onMessageLongPress = onMessageLongPress,
+            bodyContent = remainingText,
+        )
+        tokens.forEach { token -> CashuPaymentChip(token) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun CashuPaymentChip(
+    token: <redacted>
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    showActions: Boolean = true,
+) {
+    val context = LocalContext.current
+    val info = remember(token) { CashuTokenDecoder.decode(token) }
+    val primaryLabel = listOfNotNull(info?.displayAmount, info?.mintHost)
+        .joinToString(" · ")
+        .ifEmpty { stringResource(R.string.cashu_pay_via) }
+    var showMenu by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            modifier = modifier
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                .background(
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    RoundedCornerShape(12.dp)
+                )
+                .combinedClickable(
+                    onClick = onClick ?: { redeemCashu(context, token, preferWallet = true) },
+                    onLongClick = if (showActions) {
+                        { showMenu = true }
+                    } else {
+                        null
+                    }
+                )
+                .semantics {
+                    contentDescription = buildString {
+                        append(context.getString(R.string.cashu_payment_description))
+                        append(": ")
+                        append(primaryLabel)
+                        info?.memo?.let { append(", $it") }
+                    }
+                }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🥜")
+            Column {
+                Text(
+                    primaryLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                info?.memo?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = showActions && showMenu,
+            onDismissRequest = { showMenu = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cashu_copy_token)) },
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Cashu token", token))
+                    showMenu = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cashu_redeem_wallet)) },
+                onClick = {
+                    showMenu = false
+                    redeemCashu(context, token, preferWallet = true)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cashu_redeem_web)) },
+                onClick = {
+                    showMenu = false
+                    redeemCashu(context, token, preferWallet = false)
+                }
+            )
+        }
+    }
+}
+
+private fun redeemCashu(context: Context, token: String, preferWallet: Boolean) {
+    val wallet = CashuTokenDecoder.walletUri(token)
+    val web = CashuTokenDecoder.webRedeemUri(token) ?: return
+    if (preferWallet && wallet != null) {
+        val walletIntent = Intent(Intent.ACTION_VIEW, Uri.parse(wallet))
+        try {
+            context.startActivity(walletIntent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // No wallet registered for cashu:, so use the explicit web fallback.
+        }
+    }
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web))) }
 }
 
 @Composable
