@@ -45,9 +45,9 @@ class TorrentPresenceTest {
         assertNull(TorrentPresenceRecord.decode(ByteArray(9)))
         assertNull(TorrentPresenceRecord.decode(ByteArray(11)))
         // Unknown version.
-        assertNull(TorrentPresenceRecord.decode("020200000000000003e8".dataFromHexString()))
+        assertNull(TorrentPresenceRecord.decode(requireNotNull("020200000000000003e8".dataFromHexString()) { "golden-vector hex must parse" }))
         // Unknown mode byte.
-        assertNull(TorrentPresenceRecord.decode("010900000000000003e8".dataFromHexString()))
+        assertNull(TorrentPresenceRecord.decode(requireNotNull("010900000000000003e8".dataFromHexString()) { "golden-vector hex must parse" }))
     }
 
     @Test
@@ -57,7 +57,7 @@ class TorrentPresenceTest {
         assertEquals("0100000000000003e8", item.toHexString())
         assertEquals(1000L, TorrentPresenceItem.decodeTimestamp(item))
         assertNull(TorrentPresenceItem.decodeTimestamp(ByteArray(9)))
-        assertNull(TorrentPresenceItem.decodeTimestamp("0200000000000003e8".dataFromHexString()))
+        assertNull(TorrentPresenceItem.decodeTimestamp(requireNotNull("0200000000000003e8".dataFromHexString()) { "golden-vector hex must parse" }))
     }
 
     // MARK: - Publication gate (swarm tier)
