@@ -152,6 +152,26 @@ fun ChatScreen(viewModel: ChatViewModel) {
         showRequests = false
     }
     val context = LocalContext.current
+    // Nearby discovery readiness, evaluated on this surface with the fix
+    // offered in place (see MeshDiscoveryState). When the environment is
+    // ready, the transport is started from here: discovery must not
+    // depend on the onboarding flow having completed, because this shell
+    // renders even when it hasn't — which previously left the mesh
+    // silently unstarted behind a normal-looking UI.
+    val meshDiscovery = rememberMeshDiscoveryState()
+    LaunchedEffect(meshDiscovery.readiness, meshDiscovery.refreshCount, nearbyActive) {
+        if (nearbyActive && meshDiscovery.readiness.isReady) {
+            try {
+                val unified = com.bitchat.android.service.MeshServiceHolder
+                    .getUnifiedOrCreate(appContext)
+                if (unified.delegate == null) unified.delegate = viewModel
+                unified.startServices()
+            } catch (_: Exception) { }
+            try {
+                com.bitchat.android.service.MeshForegroundService.start(appContext)
+            } catch (_: Exception) { }
+        }
+    }
     val locationManager = remember { LocationChannelManager.getInstance(context) }
     val nearbyNotesController = remember { NearbyNotesController.shared }
     val liveVoiceManager = remember(context) {
@@ -490,10 +510,16 @@ fun ChatScreen(viewModel: ChatViewModel) {
                             .fillMaxWidth(0.5f)
                             .height(40.dp)
                     )
-                    BitSeedEmptyState(
-                        title = stringResource(R.string.bitseed_empty_timeline_title),
-                        body = stringResource(R.string.bitseed_empty_timeline_body)
-                    )
+                    if (nearbyActive && meshDiscovery.readiness.blocker != null) {
+                        // The transport itself is down: say why, with the
+                        // fix, instead of claiming nobody is nearby.
+                        MeshBlockerEmptyState(state = meshDiscovery)
+                    } else {
+                        BitSeedEmptyState(
+                            title = stringResource(R.string.bitseed_empty_timeline_title),
+                            body = stringResource(R.string.bitseed_empty_timeline_body)
+                        )
+                    }
                 }
             }
 
@@ -584,6 +610,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
                 NearbyFloatingHeader(
                     viewModel = viewModel,
                     colorScheme = colorScheme,
+                    meshDiscovery = meshDiscovery,
                     onBackToChats = { homeDestination = HomeDestination.Chats },
                     onSidebarToggle = { viewModel.showMeshPeerList() },
                     onLocationChannelsClick = { showLocationChannelsSheet = true }
@@ -996,6 +1023,7 @@ private fun ChatFloatingHeader(
 private fun NearbyFloatingHeader(
     viewModel: ChatViewModel,
     colorScheme: ColorScheme,
+    meshDiscovery: MeshDiscoveryState,
     onBackToChats: () -> Unit,
     onSidebarToggle: () -> Unit,
     onLocationChannelsClick: () -> Unit
@@ -1055,10 +1083,22 @@ private fun NearbyFloatingHeader(
                         tint = colorScheme.primary
                     )
                     Text(
-                        text = stringResource(
-                            if (isConnected) R.string.bitseed_status_online
-                            else R.string.bitseed_status_offline_word
-                        ) + " · " + stringResource(R.string.bitseed_via_mesh),
+                        // State honesty: when the transport cannot run, the
+                        // header names the blocker instead of "Offline".
+                        text = when (meshDiscovery.readiness.blocker) {
+                            com.bitchat.android.mesh.MeshBlocker.PERMISSION_MISSING ->
+                                stringResource(R.string.bitseed_status_permission_needed)
+                            com.bitchat.android.mesh.MeshBlocker.BLUETOOTH_OFF ->
+                                stringResource(R.string.bitseed_status_bluetooth_off)
+                            com.bitchat.android.mesh.MeshBlocker.LOCATION_OFF ->
+                                stringResource(R.string.bitseed_status_location_off)
+                            com.bitchat.android.mesh.MeshBlocker.DISCOVERY_DISABLED ->
+                                stringResource(R.string.bitseed_status_discovery_off)
+                            null -> stringResource(
+                                if (isConnected) R.string.bitseed_status_online
+                                else R.string.bitseed_status_offline_word
+                            ) + " · " + stringResource(R.string.bitseed_via_mesh)
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
                         color = colorScheme.primary,

@@ -22,6 +22,22 @@
     <string name="bitseed_empty_timeline_title">Nobody nearby yet</string>
     <string name="bitseed_empty_timeline_body">Messages will appear here when people are around.</string>
 
+    <!-- Nearby blockers: shown instead of "Nobody nearby yet" whenever the
+         mesh transport itself cannot run, so the room never lies about why
+         nobody is being found. One blocker, one plain reason, one fix. -->
+    <string name="bitseed_nearby_blocked_permission_title">Bluetooth permission needed</string>
+    <string name="bitseed_nearby_blocked_permission_body">BitsMsg needs Bluetooth permission to find people nearby. Nothing about you is shared until you connect to someone.</string>
+    <string name="bitseed_nearby_blocked_permission_action">Allow Bluetooth</string>
+    <string name="bitseed_nearby_blocked_bluetooth_title">Bluetooth is off</string>
+    <string name="bitseed_nearby_blocked_bluetooth_body">Nearby chat works over Bluetooth. Turn it on to find people around you.</string>
+    <string name="bitseed_nearby_blocked_bluetooth_action">Turn on Bluetooth</string>
+    <string name="bitseed_nearby_blocked_location_title">Location is off</string>
+    <string name="bitseed_nearby_blocked_location_body">On this version of Android, Bluetooth scanning needs Location switched on. Your location is never shared with people nearby.</string>
+    <string name="bitseed_nearby_blocked_location_action">Open Location settings</string>
+    <string name="bitseed_nearby_blocked_discovery_title">Bluetooth discovery is off</string>
+    <string name="bitseed_nearby_blocked_discovery_body">Discovery is switched off, so this phone is not looking for anyone nearby.</string>
+    <string name="bitseed_nearby_blocked_discovery_action">Turn on discovery</string>
+
     <!-- Settings (v3 structure) -->
     <string name="bitseed_settings">Settings</string>
     <string name="bitseed_settings_appearance">Appearance</string>
@@ -40,6 +56,10 @@
     <!-- Status, in plain words — one language on every screen -->
     <string name="bitseed_status_online">Online</string>
     <string name="bitseed_status_offline_word">Offline</string>
+    <string name="bitseed_status_permission_needed">Permission needed</string>
+    <string name="bitseed_status_bluetooth_off">Bluetooth off</string>
+    <string name="bitseed_status_location_off">Location off</string>
+    <string name="bitseed_status_discovery_off">Discovery off</string>
     <string name="bitseed_status_offline">Offline — mesh only</string>
     <string name="bitseed_profile_your_name">Your name</string>
     <string name="bitseed_profile_set_name">Set your name</string>
