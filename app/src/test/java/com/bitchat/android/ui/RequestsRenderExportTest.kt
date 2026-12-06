@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -165,7 +166,14 @@ class RequestsRenderExportTest {
         compose.onNodeWithText("@mina7", substring = true).assertIsDisplayed()
         compose.onNodeWithText("@rafi2", substring = true).assertIsDisplayed()
         compose.onNodeWithText("@kamal4", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Accept", substring = true).assertIsDisplayed()
+        // Accept is a per-row action, not a screen singleton: each
+        // waiting person gets their own button, so the single-node
+        // finder can never be right here. The invariant is one
+        // displayed Accept per waiting person — two in this fixture.
+        val acceptActions = compose.onAllNodesWithText("Accept", substring = true)
+        acceptActions.assertCountEquals(2)
+        acceptActions[0].assertIsDisplayed()
+        acceptActions[1].assertIsDisplayed()
         compose.onNodeWithText("Waiting for you", substring = true).assertIsDisplayed()
         compose.onNodeWithText("You asked", substring = true).assertIsDisplayed()
 
