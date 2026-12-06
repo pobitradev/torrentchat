@@ -95,6 +95,15 @@
     <string name="bitseed_requests_unavailable_title">Requests are not available</string>
     <string name="bitseed_requests_unavailable_body">Friend requests could not be opened right now. Try again in a moment.</string>
 
+    <!-- Presence sharing: the three-step choice (Phase 2 final slice). Friends see the full detail by default; strangers only ever see online or offline; hiding is reciprocal. -->
+    <string name="bitseed_presence_card_title">Presence sharing</string>
+    <string name="bitseed_presence_full">Full</string>
+    <string name="bitseed_presence_only_online">Only online</string>
+    <string name="bitseed_presence_hidden">Hidden</string>
+    <string name="bitseed_presence_full_body">Friends see that you are online and how you are reachable — Mesh or Internet. Everyone else sees only online or offline, never the mode.</string>
+    <string name="bitseed_presence_only_online_body">Everyone sees only whether you are online — never how you are reachable. You will not see anyone else\'s mode either.</string>
+    <string name="bitseed_presence_hidden_body">You appear offline to everyone, friends included. And you will not see anyone else\'s presence either.</string>
+
     <!-- Dialogs -->
     <string name="bitseed_panic_title">Erase everything?</string>
     <string name="bitseed_panic_body">This erases everything on this phone — your name, keys, chats and settings. There is no undo and no server backup.</string>
