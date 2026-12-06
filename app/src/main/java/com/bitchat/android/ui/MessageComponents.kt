@@ -1042,7 +1042,7 @@ private fun CashuMessageContent(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CashuPaymentChip(
-    token: <redacted>
+    token: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     showActions: Boolean = true,

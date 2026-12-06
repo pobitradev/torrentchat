@@ -274,10 +274,11 @@ class BluetoothGattClientManager(
         }
         
         try {
+            val scanner = bleScanner ?: return
             lastScanStartTime = currentTime
             isCurrentlyScanning = true
-            
-            bleScanner.startScan(scanFilters, powerManager.getScanSettings(), scanCallback)
+
+            scanner.startScan(scanFilters, powerManager.getScanSettings(), scanCallback)
             Log.i(TAG, "BLE scan started")
         } catch (e: Exception) {
             Log.e(TAG, "Exception starting scan: ${e.message}")
@@ -290,12 +291,13 @@ class BluetoothGattClientManager(
      */
     @Suppress("DEPRECATION")
     private fun stopScanning(force: Boolean = false) {
-        if (!permissionManager.hasBluetoothPermissions() || bleScanner == null) return
-        
+        if (!permissionManager.hasBluetoothPermissions()) return
+        val scanner = bleScanner ?: return
+
         if (isCurrentlyScanning || force) {
             try {
                 scanCallback?.let {
-                    bleScanner.stopScan(it)
+                    scanner.stopScan(it)
                     Log.i(TAG, "BLE scan stopped")
                 }
             } catch (e: Exception) {
