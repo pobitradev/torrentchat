@@ -86,7 +86,12 @@ fun ChatsHomeScreen(
     onShowAppInfo: () -> Unit,
     onPanicClear: () -> Unit,
     onShowVerification: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Discovery readiness from the shell (ChatScreen owns the single
+    // evaluation). When discovery itself is blocked, the empty home
+    // shows the blocker with its one-tap fix instead of a generic
+    // "No chats yet" that hides why nobody can be reached.
+    discoveryState: MeshDiscoveryState? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val connectedPeers by viewModel.connectedPeers.collectAsStateWithLifecycle()
@@ -372,6 +377,13 @@ fun ChatsHomeScreen(
                     )
                 }
 
+                // Non-null only while discovery is actually blocked; the
+                // empty-home branch below keys off this so the blocker
+                // state (with its one-tap fix) replaces the generic
+                // empty state exactly when the transport cannot run.
+                val discoveryBlockerState =
+                    discoveryState?.takeIf { it.readiness.blocker != null }
+
                 when {
                     conversationStoreState is
                         com.bitchat.android.services.ConversationStoreState.Loading &&
@@ -398,6 +410,18 @@ fun ChatsHomeScreen(
                                 },
                                 text = stringResource(R.string.conversation_storage_error)
                             )
+                        }
+                    }
+
+                    discoveryBlockerState != null && conversations.isEmpty() -> {
+                        // Discovery itself is blocked (permission,
+                        // Bluetooth, Location, or the user's own toggle):
+                        // the same plain reason + one-tap fix the Nearby
+                        // room shows, instead of a "No chats yet" that
+                        // would leave the user waiting for people the
+                        // transport cannot see.
+                        item(key = "private_conversations_blocked") {
+                            MeshBlockerEmptyState(discoveryBlockerState)
                         }
                     }
 

@@ -154,13 +154,15 @@ fun ChatScreen(viewModel: ChatViewModel) {
     val context = LocalContext.current
     // Nearby discovery readiness, evaluated on this surface with the fix
     // offered in place (see MeshDiscoveryState). When the environment is
-    // ready, the transport is started from here: discovery must not
-    // depend on the onboarding flow having completed, because this shell
-    // renders even when it hasn't — which previously left the mesh
-    // silently unstarted behind a normal-looking UI.
+    // ready, the transport is started from here — from the shell itself,
+    // not only from the Nearby room: discovery must not depend on the
+    // onboarding flow having completed, nor on the user visiting a
+    // particular screen, because this shell renders even when onboarding
+    // hasn't — which previously left the mesh silently unstarted behind
+    // a normal-looking UI.
     val meshDiscovery = rememberMeshDiscoveryState()
-    LaunchedEffect(meshDiscovery.readiness, meshDiscovery.refreshCount, nearbyActive) {
-        if (nearbyActive && meshDiscovery.readiness.isReady) {
+    LaunchedEffect(meshDiscovery.readiness, meshDiscovery.refreshCount) {
+        if (meshDiscovery.readiness.isReady) {
             try {
                 val unified = com.bitchat.android.service.MeshServiceHolder
                     .getUnifiedOrCreate(appContext)
@@ -373,7 +375,8 @@ fun ChatScreen(viewModel: ChatViewModel) {
                     onOpenRequests = { showRequests = true },
                     onShowAppInfo = { viewModel.showAppInfo() },
                     onPanicClear = { showPanicConfirmation = true },
-                    onShowVerification = { viewModel.showVerificationSheet() }
+                    onShowVerification = { viewModel.showVerificationSheet() },
+                    discoveryState = meshDiscovery
                 )
             } else if (!showTimeline) {
                 // The Profile screen — identity, status, plain-language toggles.
