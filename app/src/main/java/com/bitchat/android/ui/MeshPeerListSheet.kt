@@ -1280,7 +1280,21 @@ private fun ConversationRow(
         ?: viewModel.peerIdentityForMeshPeer(conversation.conversationID)
     // Two-mode presence (PeerPresence.kt): drives the avatar's online dot,
     // its mode badge and the status strip under the preview.
-    val presence = presenceOverride ?: conversation.peerPresence()
+    val rawPresence = presenceOverride ?: conversation.peerPresence()
+    // Presence sharing (contacts/PresenceSharing): the gate's friendship
+    // verdict plus the owner's own sharing choice decide how much of
+    // this presence the row may show — a friend's mode is named and
+    // badged, a stranger keeps only the online light, and the owner's
+    // reciprocal choice can mask the mode for everyone. An explicit
+    // presenceOverride (render fixtures, future sources) resolves the
+    // presence, never the allowance: it passes through the same policy.
+    val rowGate = rememberFriendGate()
+    val isRowFriend = rowGate.isGateFriend(
+        conversation.identityAliases + conversation.displayName +
+            conversation.conversationID
+    )
+    val presenceView = presenceViewFor(rawPresence, isRowFriend)
+    val presence = presenceView.presence
     // Offline peers lose their identity colour so they read as inactive at a glance.
     val isOffline = !presence.isOnline
     val assignedColor = if (isOffline) {
@@ -1373,10 +1387,12 @@ private fun ConversationRow(
                 isOnline = presence.isOnline,
                 modifier = Modifier.align(Alignment.BottomEnd)
             )
-            PresenceModeBadge(
-                presence = presence,
-                modifier = Modifier.align(Alignment.BottomStart)
-            )
+            if (presenceView.modeVisible) {
+                PresenceModeBadge(
+                    presence = presence,
+                    modifier = Modifier.align(Alignment.BottomStart)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -1505,9 +1521,13 @@ private fun ConversationRow(
                 }
             }
             // The transparency strip: the dot and the mode in plain words
-            // — "via Internet", "via Mesh", "Offline".
+            // — "via Internet", "via Mesh", "Offline" — or, with the mode
+            // masked by the sharing policy, simply "Online".
             Spacer(modifier = Modifier.height(4.dp))
-            PresenceStatusStrip(presence = presence)
+            PresenceStatusStrip(
+                presence = presence,
+                modeVisible = presenceView.modeVisible
+            )
         }
 
         UnreadBadge(
@@ -1972,6 +1992,22 @@ fun PrivateChatSheet(
         skipPartiallyExpanded = true
     )
 
+    // Tapping the privacy pill opens the shared trust details, exactly as
+    // on the channel timeline — the pill is a promise, and it explains
+    // itself the same way on every surface that carries it.
+    var showTrustDetails by remember { mutableStateOf(false) }
+
+    // Presence sharing, applied to this header: the gate decides whether
+    // this peer is a friend, the owner's own sharing choice does the
+    // rest (reciprocity included — see PresenceSharing). A stranger, or
+    // any peer while the owner shares less, keeps the green dot and the
+    // word "Online" but never the mode.
+    val friendGate = rememberFriendGate()
+    val isGateFriend = friendGate.isGateFriend(
+        listOfNotNull(displayName, titleText, peerID, activeMeshPeerID)
+    )
+    val headerView = presenceViewFor(headerPresence, isGateFriend)
+
     if (isPresented) {
         BitchatBottomSheet(
             onDismissRequest = onDismiss,
@@ -1992,7 +2028,7 @@ fun PrivateChatSheet(
                             .padding(top = 10.dp, bottom = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        NoServerPill()
+                        NoServerPill(onClick = { showTrustDetails = true })
                     }
 
                     // Messages list
@@ -2104,7 +2140,11 @@ fun PrivateChatSheet(
                         // two-mode language: "Online · via Internet",
                         // "Online · via Mesh", or "Offline" — the Nostr
                         // lane reads as Internet, per the presence model.
-                        presence = headerPresence
+                        // Masked by the sharing policy (headerView): the
+                        // mode badge and words appear only when this peer
+                        // may see — and be seen with — the mode at all.
+                        presence = headerView.presence,
+                        presenceModeVisible = headerView.modeVisible
                     ) {
                         ConversationHeaderAction(
                             onClick = { viewModel.toggleFavorite(peerID) },
@@ -2168,6 +2208,10 @@ fun PrivateChatSheet(
                     }
                 }
             }
+        }
+
+        if (showTrustDetails) {
+            TrustDetailsDialog(onDismiss = { showTrustDetails = false })
         }
     }
 }
