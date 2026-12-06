@@ -1051,10 +1051,25 @@ fun CommandSuggestionsBox(
     onSuggestionClick: (CommandSuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // BitsMsg v3 hides the BitChat IRC-style command suggestion list from the
-    // consumer UI. Slash commands still work when typed in full — CommandProcessor
-    // behaviour is untouched; this composable simply renders nothing. The signature
-    // is kept so existing call sites compile unchanged.
+    // BitChat parity: the slash-command suggestion list is part of the upstream
+    // command system — typing "/" offers the commands CommandProcessor accepts.
+    // Rendered with the upstream layout; colours come from the app theme.
+    val colorScheme = MaterialTheme.colorScheme
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .background(colorScheme.surface)
+            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+            .padding(vertical = 6.dp)
+    ) {
+        suggestions.forEach { suggestion: CommandSuggestion ->
+            CommandSuggestionItem(
+                suggestion = suggestion,
+                onClick = { onSuggestionClick(suggestion) }
+            )
+        }
+    }
 }
 
 @Composable

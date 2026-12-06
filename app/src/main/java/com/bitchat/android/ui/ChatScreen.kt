@@ -867,9 +867,16 @@ fun ChatInputSection(
         // Hairline marking where chrome begins. Faint on purpose — it is a hint, not a border.
         HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
-        // BitsMsg: slash-command suggestions are not rendered (no terminal-style
-        // command UI in the consumer design). CommandProcessor still parses commands
-        // typed manually; the suggestion box composable is kept but never shown.
+        // Command suggestions box (upstream BitChat behaviour: typing "/" lists
+        // the commands CommandProcessor accepts, tappable to complete the text).
+        if (showCommandSuggestions && commandSuggestions.isNotEmpty()) {
+            CommandSuggestionsBox(
+                suggestions = commandSuggestions,
+                onSuggestionClick = onCommandSuggestionClick,
+                modifier = Modifier.fillMaxWidth()
+            )
+            HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
+        }
 
         // Retain the final populated list while the picker exits. The state layer clears
         // suggestions together with visibility; without this snapshot the panel would empty and
