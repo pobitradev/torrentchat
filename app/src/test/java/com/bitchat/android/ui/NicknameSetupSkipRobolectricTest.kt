@@ -31,9 +31,15 @@ import java.util.concurrent.atomic.AtomicReference
  * WhatsApp-seamless start: the one first-run name prompt is a question,
  * not a gate. It can be skipped with no name typed (the engine's
  * automatic name stays), and Start stays disabled until a name exists.
+ *
+ * The window is pinned to the same phone size as the repo's other
+ * full-screen tests (ScreenRenderExportTest): the prompt is a
+ * full-screen step whose actions sit at the bottom, and at
+ * Robolectric's default 320x470 window they fall off-screen, so the
+ * display/click assertions fail even though the screen is correct.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w400dp-h900dp")
 class NicknameSetupSkipRobolectricTest {
 
     private val compose = createComposeRule()
