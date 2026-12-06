@@ -514,7 +514,20 @@ class MainActivity : OrientationAwareActivity() {
             proceedWithPermissionCheck()
             return
         }
-        
+
+        // On Android 12+ BLE discovery does not depend on Location services
+        // (BLUETOOTH_SCAN is declared neverForLocation; see
+        // BlePermissionRequirements). Parking the whole app on the location
+        // screen there — it has no skip path — left the mesh permanently
+        // unstarted for anyone who keeps Location off. The location gate
+        // below only applies where the platform actually requires it.
+        if (!com.bitchat.android.mesh.BlePermissionRequirements
+                .locationServicesRequired(android.os.Build.VERSION.SDK_INT)
+        ) {
+            checkBatteryOptimizationAndProceed()
+            return
+        }
+
         // For existing users, check location status
         locationStatusManager.logLocationStatus()
         mainViewModel.updateLocationStatus(locationStatusManager.checkLocationStatus())
@@ -618,8 +631,12 @@ class MainActivity : OrientationAwareActivity() {
                 mainViewModel.updateOnboardingState(OnboardingState.BLUETOOTH_CHECK)
                 mainViewModel.updateBluetoothLoading(false)
             }
-            currentLocationStatus != LocationStatus.ENABLED -> {
-                // Location services still disabled, but now we have permissions to enable it
+            currentLocationStatus != LocationStatus.ENABLED &&
+                com.bitchat.android.mesh.BlePermissionRequirements
+                    .locationServicesRequired(android.os.Build.VERSION.SDK_INT) -> {
+                // Location services still disabled, but now we have permissions to enable it.
+                // Only enforced where BLE scanning actually requires it (pre-Android 12);
+                // on Android 12+ discovery works with Location off (neverForLocation).
                 mainViewModel.updateLocationStatus(currentLocationStatus)
                 mainViewModel.updateOnboardingState(OnboardingState.LOCATION_CHECK)
                 mainViewModel.updateLocationLoading(false)

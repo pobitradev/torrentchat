@@ -87,25 +87,16 @@ class PermissionManager(private val context: Context) {
     fun getRequiredPermissions(): List<String> {
         val permissions = mutableListOf<String>()
 
-        // Bluetooth permissions (API level dependent)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            permissions.addAll(listOf(
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN
-            ))
-        } else {
-            permissions.addAll(listOf(
-                Manifest.permission.BLUETOOTH,
-                Manifest.permission.BLUETOOTH_ADMIN
-            ))
-        }
-
-        // Location permissions (required for Bluetooth LE scanning)
-        permissions.addAll(listOf(
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ))
+        // BLE transport permissions (API level dependent). The single
+        // source of truth is BlePermissionRequirements: on Android 12+
+        // the dedicated Bluetooth permissions suffice (the manifest
+        // declares BLUETOOTH_SCAN neverForLocation), so location is NOT
+        // required for discovery there; before Android 12, BLE scan
+        // results are gated on ACCESS_FINE_LOCATION. Location for
+        // geohash channels is requested separately by that feature.
+        permissions.addAll(
+            com.bitchat.android.mesh.BlePermissionRequirements.runtimePermissions(Build.VERSION.SDK_INT)
+        )
 
         // Wi‑Fi Aware: Android 13+ requires NEARBY_WIFI_DEVICES runtime permission
         if (shouldRequireWifiAwarePermission()) {
