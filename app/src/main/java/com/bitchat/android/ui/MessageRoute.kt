@@ -48,7 +48,9 @@ enum class MessageRoute {
  *
  * 1. [routeOverride] — the explicit seam. Tests and render fixtures use it
  *    to state a route the data model cannot express yet (today that is the
- *    torrent sub-route, which has no transport implementation behind it).
+ *    torrent sub-route: the lane's transport seam exists —
+ *    `torrent/TorrentLaneTransport` — but MeshCore does not yet stamp its
+ *    evidence onto messages; that wiring is Phase 3 Slice 3).
  * 2. The message's own evidence: a message carrying a sender Nostr pubkey
  *    was supplied by the local Nostr bridge, i.e. it arrived over the
  *    internet lane.
