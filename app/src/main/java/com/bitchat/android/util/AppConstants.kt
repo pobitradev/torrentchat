@@ -1,6 +1,5 @@
 package com.bitchat.android.util
 
-import com.bitchat.android.BuildConfig
 import java.util.UUID
 
 /**
@@ -116,13 +115,17 @@ object AppConstants {
         const val BASE_FONT_SIZE_SP: Int = 14
         const val MESSAGE_DEDUP_TIMEOUT_MS: Long = 30_000L
         const val SYSTEM_EVENT_DEDUP_TIMEOUT_MS: Long = 5_000L
-        // Derived from the runtime applicationId so the force-finish broadcast
-        // can never collide with another app's (e.g. upstream BitChat's)
-        // signature-level permission of the same historical name. The manifest
-        // declares the permission as ${applicationId}.permission.FORCE_FINISH,
-        // which resolves to exactly PERMISSION_FORCE_FINISH at build time.
-        val ACTION_FORCE_FINISH: String = BuildConfig.APPLICATION_ID + ".ACTION_FORCE_FINISH"
-        val PERMISSION_FORCE_FINISH: String = BuildConfig.APPLICATION_ID + ".permission.FORCE_FINISH"
+        // Derived from the module's own applicationId so the force-finish
+        // broadcast can never collide with another app's (e.g. upstream
+        // BitChat's) signature-level permission of the same historical name.
+        // The manifest declares the permission as
+        // ${applicationId}.permission.FORCE_FINISH, which resolves to exactly
+        // PERMISSION_FORCE_FINISH at build time. The id comes from
+        // AppBuildInfo rather than a direct BuildConfig reference: this file
+        // is shared with the Wear OS app, whose BuildConfig is generated
+        // under a different namespace, so it cannot be imported here.
+        val ACTION_FORCE_FINISH: String = AppBuildInfo.APPLICATION_ID + ".ACTION_FORCE_FINISH"
+        val PERMISSION_FORCE_FINISH: String = AppBuildInfo.APPLICATION_ID + ".permission.FORCE_FINISH"
     }
 
     object Media {
