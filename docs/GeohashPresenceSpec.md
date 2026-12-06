@@ -1,5 +1,10 @@
 # Geohash Presence Specification
 
+> Related: this document covers *channel* presence (participant counts
+> in public geohash channels). The separate friend-presence model —
+> who may see your Mesh/Internet mode, and the Full / Only Online /
+> Hidden setting — is specified in `docs/PRESENCE_SHARING.md`.
+
 ## Overview
 
 The Geohash Presence feature provides a mechanism to track online participants in geohash-based location channels. It uses a dedicated ephemeral Nostr event kind to broadcast "heartbeats," ensuring accurate and privacy-preserving online counts.
