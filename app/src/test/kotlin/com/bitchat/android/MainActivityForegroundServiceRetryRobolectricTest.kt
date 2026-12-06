@@ -42,7 +42,7 @@ class MainActivityForegroundServiceRetryRobolectricTest {
         whenever(caller.checkPermission(any(), any(), any())).thenReturn(PackageManager.PERMISSION_GRANTED)
         whenever(caller.startForegroundService(any()))
             .thenThrow(denial)
-            .thenReturn(ComponentName("com.bitchat.droid", "com.bitchat.android.service.MeshForegroundService"))
+            .thenReturn(ComponentName("com.pobitradev.bitsmsg", "com.bitchat.android.service.MeshForegroundService"))
         val lifecycle = mock<Lifecycle> {
             on { currentState } doReturn Lifecycle.State.STARTED
         }

@@ -51,7 +51,7 @@ android {
     if (releaseUiTests) testBuildType = "release"
 
     defaultConfig {
-        applicationId = "com.pobitradev.torrentchat"
+        applicationId = "com.pobitradev.bitsmsg"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 43

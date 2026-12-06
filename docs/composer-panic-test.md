@@ -24,7 +24,7 @@ Run from the repository root:
 ./gradlew -PcomposerUiTests=true :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-This property includes the composer test sources and selects the dedicated test installation, `com.bitchat.droid.composerTest`. Normal debug builds keep their usual application ID and runner. Do not combine `composerUiTests` with `releaseUiTests`.
+This property includes the composer test sources and selects the dedicated test installation, `com.pobitradev.bitsmsg.composerTest`. Normal debug builds keep their usual application ID and runner. Do not combine `composerUiTests` with `releaseUiTests`.
 
 ## 3. Run all nine app-screen tests
 
