@@ -84,6 +84,7 @@ import com.bitchat.android.ui.theme.BASE_FONT_SIZE
 import com.bitchat.android.ui.theme.BitchatMotion
 import com.bitchat.android.ui.theme.ChatVisualTokens
 import com.bitchat.android.ui.theme.LocalBitchatPalette
+import com.bitchat.android.ui.theme.colorForPeer
 import com.bitchat.android.ui.theme.MessageBodyTextStyle
 import com.bitchat.android.ui.theme.MessageSenderTextStyle
 import kotlinx.coroutines.delay
@@ -561,7 +562,18 @@ fun MessageItem(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalBitchatPalette.current
     val timeFormatter = remember { SimpleDateFormat(CHAT_TIMESTAMP_PATTERN, Locale.getDefault()) }
+    // Group context — a channel or group thread, never a 1:1 — gives
+    // other people's messages the speaker's avatar beside the bubble,
+    // the classic group-messenger anatomy: the gutter is present for
+    // every message in a sender's run so the bubbles stay aligned, and
+    // the avatar itself draws only where the run opens (showSender),
+    // beside the bubble that carries the speaker's name. Own messages
+    // and system lines never carry one.
+    val isSelfMessage = message.isFromSelf(currentUserNickname, meshService.myPeerID)
+    val showGroupAvatar = bubbles && !message.isPrivate && !isSelfMessage &&
+        message.sender != "system"
     val spamModifier = if (spamVerdict != null) {
         Modifier
             .background(colorScheme.error.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
@@ -583,6 +595,26 @@ fun MessageItem(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.Top
             ) {
+                if (showGroupAvatar) {
+                    Box(
+                        modifier = Modifier
+                            .width(30.dp)
+                            .padding(top = 2.dp),
+                        contentAlignment = Alignment.TopStart
+                    ) {
+                        if (showSender) {
+                            PeerAvatar(
+                                name = message.sender,
+                                color = colorForPeer(
+                                    peerIdentityForMessage(message),
+                                    palette
+                                ),
+                                size = 30.dp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 // Provide a small end padding for own private messages so overlay doesn't cover text.
                 // Bubble mode draws the status beneath the bubble instead, so no inset is needed.
                 val endPad = if (!bubbles && message.isPrivate && message.sender == currentUserNickname) 16.dp else 0.dp
@@ -651,8 +683,12 @@ fun MessageItem(
                     .fillMaxWidth()
                     // Flush with the bubble's edge — no side inset, so the
                     // label starts (or ends) exactly where the bubble does,
-                    // 2.dp below it.
-                    .padding(top = 2.dp),
+                    // 2.dp below it. In group context an incoming bubble
+                    // starts after the avatar gutter, so its label does too.
+                    .padding(
+                        top = 2.dp,
+                        start = if (showGroupAvatar && !routeIsSelf) 38.dp else 0.dp
+                    ),
                 contentAlignment = if (routeIsSelf) {
                     Alignment.CenterEnd
                 } else {
