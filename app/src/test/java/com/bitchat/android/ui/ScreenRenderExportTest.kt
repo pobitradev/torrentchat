@@ -268,6 +268,27 @@ class ScreenRenderExportTest {
             null
         }
 
+        // The populated fixtures' contacts are FRIENDS in BitsMsg's model
+        // — a private conversation can only exist with an accepted friend
+        // at all — so seed the app-level gate the screens read with the
+        // same synthetic handles, accepted both ways. Without this, the
+        // presence-sharing policy (strangers see online/offline only)
+        // would quite correctly mask every mode badge in the fixtures
+        // below, and the renders would stop showing the friends' view
+        // they exist to review. Synthetic handles only, in the test
+        // sandbox's own files directory.
+        try {
+            val gate = com.bitchat.android.identity.FriendGateProvider.get(
+                RuntimeEnvironment.getApplication()
+            )
+            listOf("rafi", "mina", "tania").forEach { handle ->
+                gate.receiveRequest(handle)
+                gate.acceptRequest(handle)
+            }
+        } catch (t: Throwable) {
+            results += "friend gate seed UNAVAILABLE ${t.javaClass.simpleName}: ${t.message}"
+        }
+
         // One setContent for the whole test: the rule sets content on the
         // Activity once — a second setContent throws "has already set
         // content". Screens switch through the `screen` state instead.
@@ -362,6 +383,34 @@ class ScreenRenderExportTest {
                             gate = sampleEmptyRequestsGate,
                             onBack = {}
                         )
+                        // 10. Group thread (final slice): a channel-style
+                        // thread whose incoming messages are NOT private,
+                        // so the group anatomy — side avatars at each
+                        // sender run, names inside the bubbles — renders.
+                        9 -> if (viewModel != null) {
+                            SampleGroupThread(viewModel = viewModel)
+                        }
+                        // 11. Nearby (final slice): the production
+                        // sections of the Nearby sheet, composed the
+                        // same way SampleChatsPopulated composes the
+                        // home — the sheet itself is a modal window the
+                        // draw-based harness cannot capture.
+                        10 -> if (viewModel != null) {
+                            SampleNearby(viewModel = viewModel)
+                        }
+                        // 12. Presence sharing (final slice): the real
+                        // setting card from the Profile screen, composed
+                        // on its own so the three-step choice and its
+                        // plain-words consequence are reviewable at full
+                        // size (on the Profile screen itself it sits
+                        // below the fold of a 900dp frame).
+                        11 -> Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                        ) {
+                            PresenceVisibilityCard()
+                        }
                         else -> Box(modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -430,6 +479,22 @@ class ScreenRenderExportTest {
         // not be built in this environment.
         showScreen(7, "08-requests-populated", "@mina7", results)
         showScreen(8, "09-requests-empty", "No friend requests", results)
+
+        // Final-slice exports. Markers:
+        // 10 "Bring the spare rope from the boathouse" (a sample group
+        //    message body, test-only; the 1:1 thread never renders it)
+        // 11 "Zoya" (a synthetic nearby peer's nickname, test-only; no
+        //    other fixture names her)
+        // 12 "Presence sharing" (the setting card's title; the Nearby
+        //    sections never render it)
+        if (viewModel != null) {
+            showScreen(9, "10-group-thread", "Bring the spare rope from the boathouse", results)
+            showScreen(10, "11-nearby", "Zoya", results)
+        } else {
+            results += "10-group-thread.png SKIPPED (no view model)"
+            results += "11-nearby.png SKIPPED (no view model)"
+        }
+        showScreen(11, "12-presence-setting", "Presence sharing", results)
 
         File(outDir, "index.txt").writeText(results.joinToString("\n"))
     }
@@ -828,6 +893,147 @@ class ScreenRenderExportTest {
                     CloseButton(onClick = {})
                 }
             }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Final-slice populated renders: the group thread and the Nearby
+    // sheet's sections. Same rule as the v0.5 samples — production
+    // components, synthetic data that exists only inside this test.
+    // ------------------------------------------------------------------
+
+    /**
+     * A channel-style group thread: the messages are NOT private, which
+     * is what makes the thread a group in the production anatomy —
+     * incoming bubbles carry the speaker's name inside the first bubble
+     * of a run and the speaker's avatar beside it. Three speakers, two
+     * of them with two-message runs, plus one own message.
+     */
+    @Composable
+    private fun SampleGroupThread(viewModel: ChatViewModel) {
+        val colorScheme = MaterialTheme.colorScheme
+        val nickname = viewModel.nickname.value
+        val now = System.currentTimeMillis()
+
+        fun msg(sender: String, content: String, minutesAgo: Long) = BitchatMessage(
+            id = java.util.UUID.randomUUID().toString().uppercase(),
+            sender = sender,
+            content = content,
+            timestamp = Date(now - minutesAgo * 60_000L),
+            isPrivate = false
+        )
+
+        val messages = listOf(
+            msg("Mina", "The harbour bell just rang twice", 42),
+            msg("Mina", "Ferry crew is asking for two more hands", 41),
+            msg("Rafi", "I can come after the clinic run", 33),
+            msg(nickname, "Count me in for the morning boat", 30),
+            msg("Tania", "Bring the spare rope from the boathouse", 12)
+        )
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Spacer(modifier = Modifier.height(ConversationHeaderHeight))
+                MessagesList(
+                    messages = messages,
+                    currentUserNickname = nickname,
+                    meshService = viewModel.meshServiceFacade,
+                    modifier = Modifier.weight(1f).bitseedWallpaper(),
+                    conversationKey = "render-group-thread",
+                    conversationRoute = MessageRoute.MESH
+                )
+                ChatInputSection(
+                    messageText = TextFieldValue(""),
+                    onMessageTextChange = {},
+                    onSend = {},
+                    onSendVoiceNote = { _, _, _ -> },
+                    onSendImageNote = { _, _, _ -> },
+                    onSendFileNote = { _, _, _ -> },
+                    showCommandSuggestions = false,
+                    commandSuggestions = emptyList(),
+                    showMentionSuggestions = false,
+                    mentionSuggestions = emptyList(),
+                    onCommandSuggestionClick = {},
+                    onMentionSuggestionClick = {},
+                    selectedPrivatePeer = null,
+                    currentChannel = "harbour",
+                    nickname = nickname,
+                    colorScheme = colorScheme,
+                    showMediaButtons = true,
+                    recorderFactory = viewModel::createVoiceRecorder
+                )
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter),
+                color = colorScheme.background
+            ) {
+                ConversationHeader(
+                    leadingIconRes = R.drawable.ic_spec_routed,
+                    leadingIconTint = colorScheme.primary,
+                    title = "harbour",
+                    subtitle = stringResource(R.string.bitseed_mesh_channel),
+                    subtitleIconRes = R.drawable.ic_spec_bluetooth
+                ) {
+                    CloseButton(onClick = {})
+                }
+            }
+        }
+    }
+
+    /**
+     * The Nearby sheet's own sections — the status line and the people
+     * list — with two synthetic peers in range. The sheet itself is a
+     * modal window (it slides over the app), which the draw-based
+     * harness cannot capture; its content sections are production
+     * composables and are rendered exactly as the sheet composes them.
+     */
+    @Composable
+    private fun SampleNearby(viewModel: ChatViewModel) {
+        val colorScheme = MaterialTheme.colorScheme
+        val nickname = viewModel.nickname.value
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BrandLogoTile()
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onBackground,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            ConnectionStatusLine(
+                isOnline = true,
+                modifier = Modifier.padding(
+                    start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp
+                )
+            )
+            PeopleSection(
+                connectedPeers = listOf("peer-zoya", "peer-rafi"),
+                peerNicknames = mapOf(
+                    "peer-zoya" to "Zoya",
+                    "peer-rafi" to "Rafi"
+                ),
+                peerRSSI = mapOf("peer-zoya" to -52, "peer-rafi" to -71),
+                nickname = nickname,
+                colorScheme = colorScheme,
+                selectedPrivatePeer = null,
+                peopleCount = 2,
+                viewModel = viewModel,
+                onPrivateChatStart = {}
+            )
         }
     }
 }
