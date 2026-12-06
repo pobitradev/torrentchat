@@ -44,7 +44,14 @@ class BluetoothGattClientManager(
     private val bluetoothManager: BluetoothManager = 
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
-    private val bleScanner: BluetoothLeScanner? = bluetoothAdapter?.bluetoothLeScanner
+    // Resolved on EVERY access, never captured at construction:
+    // BluetoothAdapter.bluetoothLeScanner is null while the adapter is off.
+    // The connection manager is created once per process (often before the
+    // user turns Bluetooth on, e.g. during onboarding), so a captured val
+    // stayed null for the life of the process and every scan start failed
+    // silently with "BLE scanner not available" until the app was killed.
+    private val bleScanner: BluetoothLeScanner?
+        get() = bluetoothAdapter?.bluetoothLeScanner
 
     private fun isBleTransportEnabled(): Boolean {
         return try {

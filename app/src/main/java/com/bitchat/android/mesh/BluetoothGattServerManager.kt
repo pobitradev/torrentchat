@@ -41,7 +41,14 @@ class BluetoothGattServerManager(
     private val bluetoothManager: BluetoothManager = 
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
-    private val bleAdvertiser: BluetoothLeAdvertiser? = bluetoothAdapter?.bluetoothLeAdvertiser
+    // Resolved on EVERY access, never captured at construction:
+    // BluetoothAdapter.bluetoothLeAdvertiser is null while the adapter is
+    // off. The connection manager is created once per process (often
+    // before the user turns Bluetooth on, e.g. during onboarding), so a
+    // captured val stayed null for the life of the process and advertising
+    // never started until the app was killed.
+    private val bleAdvertiser: BluetoothLeAdvertiser?
+        get() = bluetoothAdapter?.bluetoothLeAdvertiser
     
     // GATT server for peripheral mode
     private var gattServer: BluetoothGattServer? = null
