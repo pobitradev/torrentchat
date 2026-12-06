@@ -26,6 +26,15 @@ import com.bitchat.android.identity.HandleRules
  * through [ownHandle] (wired to the device's handle claim in a later
  * slice) and persistence through [FriendStore], so every rule is
  * unit-testable on the JVM today.
+ *
+ * Fingerprint pinning (trust on first use — docs/IDENTITY_PINNING.md)
+ * rides on the same records: a handle is only a signed claim, so the
+ * fingerprint seen when a friendship forms is pinned to the handle,
+ * later sightings are compared against the pin, and a different
+ * fingerprint is held as a pending change — never a silent re-pin —
+ * until the user accepts it through [acceptChangedFingerprint].
+ * Callers that know the peer's fingerprint pass it to the transition
+ * methods; sightings at any other time go through [observeFingerprint].
  */
 class FriendGate(
     private val store: FriendStore,
@@ -97,22 +106,25 @@ class FriendGate(
     }
 
     /** Ask [rawHandle] to be friends. See [SendResult] for the outcomes. */
-    fun sendRequest(rawHandle: String): SendResult {
+    fun sendRequest(rawHandle: String, fingerprint: String? = null): SendResult {
         val handle = HandleRules.normalize(rawHandle)
         HandleRules.errorFor(handle)?.let { return SendResult.Invalid(it) }
         if (isOwn(handle)) return SendResult.OwnHandle
 
         val current = relationFor(handle)
         if (current.blocked) return SendResult.BlockedByMe
+        val fp = Fingerprints.normalize(fingerprint)
         return when (current.state) {
             FriendRelation.State.NONE -> {
                 save(current, FriendRelation.State.REQUEST_SENT)
+                applyObservation(handle, fp)
                 SendResult.Sent
             }
             FriendRelation.State.REQUEST_SENT -> SendResult.AlreadySent
             FriendRelation.State.REQUEST_RECEIVED -> {
                 // They already asked me: asking back accepts, both ways at once.
                 save(current, FriendRelation.State.FRIENDS)
+                applyObservation(handle, fp)
                 SendResult.AcceptedMutual
             }
             FriendRelation.State.FRIENDS -> SendResult.AlreadyFriends
@@ -125,7 +137,7 @@ class FriendGate(
      * malformed, or self) sender is dropped silently — [ReceiveResult.SilentlyIgnored]
      * and no record is created.
      */
-    fun receiveRequest(rawHandle: String): ReceiveResult {
+    fun receiveRequest(rawHandle: String, fingerprint: String? = null): ReceiveResult {
         val handle = HandleRules.normalize(rawHandle)
         if (HandleRules.errorFor(handle) != null) return ReceiveResult.SilentlyIgnored
         if (isOwn(handle)) return ReceiveResult.SilentlyIgnored
@@ -133,14 +145,17 @@ class FriendGate(
         val current = store.get(handle)
         if (current?.blocked == true) return ReceiveResult.SilentlyIgnored
         val relation = current ?: FriendRelation.none(handle, clock())
+        val fp = Fingerprints.normalize(fingerprint)
         return when (relation.state) {
             FriendRelation.State.NONE -> {
                 save(relation, FriendRelation.State.REQUEST_RECEIVED)
+                applyObservation(handle, fp)
                 ReceiveResult.Recorded
             }
             FriendRelation.State.REQUEST_SENT -> {
                 // I already asked them: their request answers mine.
                 save(relation, FriendRelation.State.FRIENDS)
+                applyObservation(handle, fp)
                 ReceiveResult.AcceptedMutual
             }
             FriendRelation.State.REQUEST_RECEIVED -> ReceiveResult.AlreadyPending
@@ -154,20 +169,28 @@ class FriendGate(
      * completes — a decline is never signalled (silence again), so a
      * request nobody answers simply stays outstanding until cancelled.
      */
-    fun receiveAcceptance(rawHandle: String): Boolean {
+    fun receiveAcceptance(rawHandle: String, fingerprint: String? = null): Boolean {
         val current = relationFor(rawHandle)
         if (current.blocked) return false
         if (current.state != FriendRelation.State.REQUEST_SENT) return false
         save(current, FriendRelation.State.FRIENDS)
+        applyObservation(
+            current.handle,
+            Fingerprints.normalize(fingerprint) ?: current.lastSeenFingerprint
+        )
         return true
     }
 
     /** Accept a waiting incoming request. False when there is none to accept. */
-    fun acceptRequest(rawHandle: String): Boolean {
+    fun acceptRequest(rawHandle: String, fingerprint: String? = null): Boolean {
         val current = relationFor(rawHandle)
         if (current.blocked) return false
         if (current.state != FriendRelation.State.REQUEST_RECEIVED) return false
         save(current, FriendRelation.State.FRIENDS)
+        applyObservation(
+            current.handle,
+            Fingerprints.normalize(fingerprint) ?: current.lastSeenFingerprint
+        )
         return true
     }
 
@@ -229,6 +252,127 @@ class FriendGate(
 
     fun outgoingRequests(): List<FriendRelation> =
         store.all().filter { it.state == FriendRelation.State.REQUEST_SENT && !it.blocked }
+
+    // -- Fingerprint pinning (trust on first use) ----------------------
+
+    /** True when any record exists for [rawHandle], in any state. */
+    fun hasRecord(rawHandle: String): Boolean =
+        store.get(HandleRules.normalize(rawHandle)) != null
+
+    /** The fingerprint pinned to [rawHandle], or null before any pin. */
+    fun pinnedFingerprint(rawHandle: String): String? =
+        store.get(HandleRules.normalize(rawHandle))?.pinnedFingerprint
+
+    /** The unaccepted differing fingerprint for [rawHandle], if any. */
+    fun pendingFingerprint(rawHandle: String): String? =
+        store.get(HandleRules.normalize(rawHandle))?.pendingFingerprint
+
+    /**
+     * The stored trust state for [rawHandle], read-only: an
+     * unacknowledged change outranks everything, a pin reads
+     * [FingerprintTrust.MATCH], a record without a pin reads
+     * [FingerprintTrust.UNPINNED], and no record (or a blocked handle,
+     * whose trust is moot) reads [FingerprintTrust.UNKNOWN].
+     */
+    fun fingerprintTrust(rawHandle: String): FingerprintTrust {
+        val current = store.get(HandleRules.normalize(rawHandle))
+            ?: return FingerprintTrust.UNKNOWN
+        if (current.blocked) return FingerprintTrust.UNKNOWN
+        if (current.pendingFingerprint != null) return FingerprintTrust.CHANGED
+        return if (current.pinnedFingerprint != null) {
+            FingerprintTrust.MATCH
+        } else {
+            FingerprintTrust.UNPINNED
+        }
+    }
+
+    /**
+     * The trust state when [observedFingerprint] is what is seen now —
+     * a pure comparison against the stored record; nothing is recorded.
+     * Surfaces that merely render state use this; surfaces that are
+     * genuinely looking at the peer use [observeFingerprint] so the
+     * sighting is remembered.
+     */
+    fun fingerprintTrust(rawHandle: String, observedFingerprint: String?): FingerprintTrust {
+        val base = fingerprintTrust(rawHandle)
+        if (base == FingerprintTrust.UNKNOWN || base == FingerprintTrust.CHANGED) return base
+        val fp = Fingerprints.normalize(observedFingerprint) ?: return base
+        val pin = pinnedFingerprint(rawHandle) ?: return FingerprintTrust.UNPINNED
+        return if (fp == pin) FingerprintTrust.MATCH else FingerprintTrust.CHANGED
+    }
+
+    /**
+     * Record a sighting of [rawHandle] presenting [fingerprint], and
+     * return the trust state that results. The sighting updates the
+     * last-seen fingerprint; for a friend with no pin yet it becomes
+     * the pin (first use); against an existing pin, a match clears any
+     * pending change and a difference is held as the pending change —
+     * the pin itself never moves here. Unknown handles record nothing:
+     * merely seeing a stranger nearby must not create records.
+     */
+    fun observeFingerprint(rawHandle: String, fingerprint: String?): FingerprintTrust {
+        val handle = HandleRules.normalize(rawHandle)
+        val current = store.get(handle) ?: return FingerprintTrust.UNKNOWN
+        if (current.blocked) return FingerprintTrust.UNKNOWN
+        applyObservation(handle, Fingerprints.normalize(fingerprint))
+        return fingerprintTrust(handle)
+    }
+
+    /**
+     * The user's verdict after verifying out-of-band: the pending
+     * fingerprint becomes the pin. This is the ONLY way a pin changes
+     * once set. False when there is no pending change to accept.
+     */
+    fun acceptChangedFingerprint(rawHandle: String): Boolean {
+        val handle = HandleRules.normalize(rawHandle)
+        val current = store.get(handle) ?: return false
+        val pending = current.pendingFingerprint ?: return false
+        store.put(
+            current.copy(
+                pinnedFingerprint = pending,
+                pendingFingerprint = null,
+                lastSeenFingerprint = pending
+            )
+        )
+        return true
+    }
+
+    /**
+     * Fold one normalized fingerprint sighting into the record for
+     * [handle]: last-seen always follows; a friend with no pin is
+     * pinned to the sighting; a sighting of the pinned key clears a
+     * pending change; any other sighting becomes (or replaces) the
+     * pending change. Writes only when something actually changed, and
+     * never bumps the relation's updated-at — a sighting is not a
+     * relation change, and the request lists sort by relation change.
+     */
+    private fun applyObservation(handle: String, normalizedFingerprint: String?) {
+        val fp = normalizedFingerprint ?: return
+        val current = store.get(handle) ?: return
+        var updated = current
+        if (updated.lastSeenFingerprint != fp) {
+            updated = updated.copy(lastSeenFingerprint = fp)
+        }
+        val pin = updated.pinnedFingerprint
+        when {
+            pin == null -> {
+                if (updated.state == FriendRelation.State.FRIENDS) {
+                    updated = updated.copy(pinnedFingerprint = fp)
+                }
+            }
+            fp == pin -> {
+                if (updated.pendingFingerprint != null) {
+                    updated = updated.copy(pendingFingerprint = null)
+                }
+            }
+            else -> {
+                if (updated.pendingFingerprint != fp) {
+                    updated = updated.copy(pendingFingerprint = fp)
+                }
+            }
+        }
+        if (updated != current) store.put(updated)
+    }
 
     private fun isOwn(normalizedHandle: String): Boolean =
         ownHandle()?.let { HandleRules.normalize(it) == normalizedHandle } == true

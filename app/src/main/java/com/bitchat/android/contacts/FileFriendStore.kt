@@ -20,16 +20,24 @@ import java.io.FileOutputStream
  * storage form (see HandleClaim):
  *
  * ```
- * bitsmsg-friends-v1
- * mina7|FRIENDS|0|1735689600000
- * rafi2|REQUEST_RECEIVED|0|1735689601000
- * spammer9|NONE|1|1735689602000
+ * bitsmsg-friends-v2
+ * mina7|FRIENDS|0|1735689600000|9f2c…|…|
+ * rafi2|REQUEST_RECEIVED|0|1735689601000|||9f2c…
+ * spammer9|NONE|1|1735689602000|||
  * ```
  *
- * Fields are `handle|state|blocked|updatedAtMillis`, with blocked as
- * `1`/`0`. No escaping is needed or supported: a normalized handle is
- * `[a-z0-9_]` only (see HandleRules), so it can never contain the
- * separator or a newline.
+ * Fields are `handle|state|blocked|updatedAtMillis|pinned|pending|lastSeen`,
+ * with blocked as `1`/`0` and the three fingerprint fields empty when
+ * unset (fingerprints are lowercase hex, so they can never contain the
+ * separator or a newline; handles are `[a-z0-9_]` only, see
+ * HandleRules). The v2 fields carry the fingerprint pins
+ * (docs/IDENTITY_PINNING.md). Files written by v1 — header
+ * `bitsmsg-friends-v1`, four fields per line — still load: their
+ * records simply have no pins yet, and the next mutation rewrites the
+ * file as v2. A line with a field count from neither format, or a
+ * fingerprint field that is not a normalized fingerprint, is malformed
+ * and skipped like any other corrupt line: a torn record is never
+ * guessed at, and a corrupt pin must never become a wrong pin.
  *
  * Durability: every mutation rewrites the whole file (a friend list is
  * tiny; a full rewrite is the simplest correct thing) through a sibling
@@ -118,7 +126,7 @@ class FileFriendStore(private val file: File) : FriendStore {
             // Unreadable storage behaves like a first run, never a crash.
             return
         }
-        if (lines.firstOrNull() != HEADER) return
+        if (lines.firstOrNull() != HEADER && lines.firstOrNull() != LEGACY_HEADER) return
         synchronized(lock) {
             for (line in lines.drop(1)) {
                 if (line.isBlank()) continue
@@ -156,22 +164,37 @@ class FileFriendStore(private val file: File) : FriendStore {
     }
 
     companion object {
-        const val HEADER = "bitsmsg-friends-v1"
+        const val HEADER = "bitsmsg-friends-v2"
+
+        /** The pre-pinning format; read for migration, never written. */
+        const val LEGACY_HEADER = "bitsmsg-friends-v1"
         private const val FIELD_SEPARATOR = "|"
         private const val TEMP_SUFFIX = ".tmp"
 
-        /** One record as one storage line: `handle|STATE|blocked|millis`. */
+        /**
+         * One record as one storage line:
+         * `handle|STATE|blocked|millis|pinned|pending|lastSeen`, the
+         * fingerprint fields empty when unset.
+         */
         fun serialize(relation: FriendRelation): String = listOf(
             relation.handle,
             relation.state.name,
             if (relation.blocked) "1" else "0",
-            relation.updatedAtMillis.toString()
+            relation.updatedAtMillis.toString(),
+            relation.pinnedFingerprint ?: "",
+            relation.pendingFingerprint ?: "",
+            relation.lastSeenFingerprint ?: ""
         ).joinToString(FIELD_SEPARATOR)
 
-        /** Parse one storage line; null on any malformed or out-of-rules field. */
+        /**
+         * Parse one storage line; null on any malformed or out-of-rules
+         * field. Accepts the v1 four-field shape (no fingerprint
+         * fields) as well as the v2 seven-field shape, under either
+         * header — recovery stays per-line, as the class doc promises.
+         */
         fun deserialize(line: String): FriendRelation? {
             val parts = line.split(FIELD_SEPARATOR)
-            if (parts.size != 4) return null
+            if (parts.size != 4 && parts.size != 7) return null
             val handle = parts[0]
             if (!HandleRules.isValid(handle) || handle != HandleRules.normalize(handle)) return null
             val state = FriendRelation.State.values()
@@ -183,7 +206,28 @@ class FileFriendStore(private val file: File) : FriendStore {
             }
             val updatedAt = parts[3].toLongOrNull() ?: return null
             if (updatedAt < 0) return null
-            return FriendRelation(handle, state, blocked, updatedAt)
+            if (parts.size == 4) return FriendRelation(handle, state, blocked, updatedAt)
+            val pinned = fingerprintField(parts[4]) ?: return null
+            val pending = fingerprintField(parts[5]) ?: return null
+            val lastSeen = fingerprintField(parts[6]) ?: return null
+            return FriendRelation(
+                handle = handle,
+                state = state,
+                blocked = blocked,
+                updatedAtMillis = updatedAt,
+                pinnedFingerprint = pinned.value,
+                pendingFingerprint = pending.value,
+                lastSeenFingerprint = lastSeen.value
+            )
         }
+
+        /** A present-but-invalid fingerprint field poisons the line. */
+        private fun fingerprintField(raw: String): ValidatedFingerprint? = when {
+            raw.isEmpty() -> ValidatedFingerprint(null)
+            Fingerprints.isNormalized(raw) -> ValidatedFingerprint(raw)
+            else -> null
+        }
+
+        private class ValidatedFingerprint(val value: String?)
     }
 }

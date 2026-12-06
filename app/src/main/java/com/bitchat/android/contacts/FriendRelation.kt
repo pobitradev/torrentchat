@@ -12,6 +12,17 @@ package com.bitchat.android.contacts
  * purely local, silent act (the Keet model). The other side is never
  * told, their requests are dropped without a trace, and unblocking does
  * not resurrect whatever the relation was before the block.
+ *
+ * The fingerprint fields are the handle's trust memory (see
+ * docs/IDENTITY_PINNING.md): [pinnedFingerprint] is the key this handle
+ * was pinned to when the friendship formed, [pendingFingerprint] is a
+ * different key seen since that the user has not accepted, and
+ * [lastSeenFingerprint] is the most recent key observed for the handle
+ * in any state. They deliberately survive relation changes — removing a
+ * friend or declining a request does not erase the pin, so a handle
+ * that comes back wearing a different key is recognised as changed
+ * instead of looking like a first contact. Only the panic wipe (which
+ * deletes the whole store) forgets them.
  */
 data class FriendRelation(
     /** Normalized remote handle (lowercase, no "@"). */
@@ -20,7 +31,17 @@ data class FriendRelation(
     /** Local-only block flag. Never signalled to the other side. */
     val blocked: Boolean = false,
     /** Last change, epoch milliseconds. */
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    /** The fingerprint pinned to this handle, or null before first pin. */
+    val pinnedFingerprint: String? = null,
+    /**
+     * A fingerprint that differs from the pin, seen but not accepted.
+     * Non-null is the unacknowledged-change state: warn until the user
+     * re-pins. Never written by an observation over the pin itself.
+     */
+    val pendingFingerprint: String? = null,
+    /** The most recent fingerprint observed for this handle, any state. */
+    val lastSeenFingerprint: String? = null
 ) {
     enum class State {
         /** No relation: never asked, declined, cancelled, removed, or blocked away. */
