@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitchat.android.R
+import com.bitchat.android.contacts.PresenceVisibility
 import com.bitchat.android.identity.HandleClaim
 import com.bitchat.android.identity.HandleClaimManager
 import com.bitchat.android.identity.HandleRules
@@ -82,6 +83,45 @@ internal fun setPrivateModeEnabled(context: Context, enabled: Boolean) {
         .edit()
         .putBoolean(KEY_PRIVATE_MODE, enabled)
         .apply()
+}
+
+private const val KEY_PRESENCE_VISIBILITY = "presence_visibility"
+
+/** The persisted presence-sharing choice; [PresenceVisibility.FULL] until changed. */
+internal fun presenceVisibility(context: Context): PresenceVisibility {
+    val stored = context.getSharedPreferences(PROFILE_PREFS, Context.MODE_PRIVATE)
+        .getString(KEY_PRESENCE_VISIBILITY, null)
+    return PresenceVisibility.entries.firstOrNull { it.name == stored }
+        ?: PresenceVisibility.FULL
+}
+
+internal fun setPresenceVisibility(context: Context, visibility: PresenceVisibility) {
+    context.getSharedPreferences(PROFILE_PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY_PRESENCE_VISIBILITY, visibility.name)
+        .apply()
+}
+
+/**
+ * The Compose-observable mirror of the persisted presence choice.
+ * Presence is rendered in several places (chats list, online row,
+ * conversation headers) and every one of them reads [current] during
+ * composition, so a change on the Profile screen re-renders them all
+ * the moment the user comes back — no restart, no stale mode badges.
+ * Screens that can show presence call [load] as they compose, so the
+ * persisted value is in place before anything reads it.
+ */
+internal object PresenceVisibilityState {
+    var current by mutableStateOf(PresenceVisibility.FULL)
+
+    fun load(context: Context) {
+        current = presenceVisibility(context)
+    }
+
+    fun update(context: Context, visibility: PresenceVisibility) {
+        current = visibility
+        setPresenceVisibility(context, visibility)
+    }
 }
 
 /**
@@ -133,6 +173,10 @@ fun ProfileScreen(
         mutableStateOf(if (isAnonDefault) "" else nickname)
     }
     var privateMode by remember { mutableStateOf(isPrivateModeEnabled(context)) }
+    // The presence-sharing choice lives in Compose state (see
+    // PresenceVisibilityState) so every presence surface re-renders
+    // when it changes here; load the persisted value before first read.
+    remember { PresenceVisibilityState.load(context) }
     var bleEnabled by remember {
         mutableStateOf(
             try { DebugPreferenceManager.getBleEnabled(true) } catch (_: Exception) { true }
@@ -317,6 +361,13 @@ fun ProfileScreen(
                 )
             }
         }
+
+        // Presence sharing: the three-step choice — Full, Only online,
+        // Hidden — deciding how much of your reachability other people
+        // may see, and (reciprocally) how much of theirs you see. The
+        // policy itself lives in contacts/PresenceSharing; this card is
+        // only its switch.
+        PresenceVisibilityCard()
 
         // Private Mode: FLAG_SECURE on this window — screenshots blocked,
         // content hidden in the app switcher. Applied immediately and
@@ -638,6 +689,102 @@ private fun ProfileToggleBlock(
         }
         Text(
             text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 13.sp,
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+        )
+    }
+}
+
+/**
+ * The presence-sharing card: a three-step segmented choice — Full,
+ * Only online, Hidden — with the plain-words consequence of the
+ * selected step under the card, in the same shape as the toggle
+ * blocks. The choice takes effect immediately and reciprocally (see
+ * [com.bitchat.android.contacts.PresenceSharing]): what you will not
+ * show, you will not see.
+ */
+@Composable
+internal fun PresenceVisibilityCard(modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    remember { PresenceVisibilityState.load(context) }
+    val selected = PresenceVisibilityState.current
+
+    Column(modifier = modifier) {
+        ProfileCard {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text(
+                    text = stringResource(R.string.bitseed_presence_card_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                // The segmented control: three equal steps in one pill
+                // track; the selected step carries the brand fill with
+                // the dark ink the brand buttons use.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PresenceVisibility.entries.forEach { option ->
+                        val isSelected = option == selected
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    PresenceVisibilityState.update(context, option)
+                                },
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isSelected) {
+                                colorScheme.primary
+                            } else {
+                                Color.Transparent
+                            }
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    when (option) {
+                                        PresenceVisibility.FULL ->
+                                            R.string.bitseed_presence_full
+                                        PresenceVisibility.ONLY_ONLINE ->
+                                            R.string.bitseed_presence_only_online
+                                        PresenceVisibility.HIDDEN ->
+                                            R.string.bitseed_presence_hidden
+                                    }
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSelected) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Medium
+                                },
+                                color = if (isSelected) {
+                                    Color(0xFF0E2A1A)
+                                } else {
+                                    colorScheme.onSurfaceVariant
+                                },
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 9.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            text = stringResource(
+                when (selected) {
+                    PresenceVisibility.FULL -> R.string.bitseed_presence_full_body
+                    PresenceVisibility.ONLY_ONLINE ->
+                        R.string.bitseed_presence_only_online_body
+                    PresenceVisibility.HIDDEN -> R.string.bitseed_presence_hidden_body
+                }
+            ),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 13.sp,
             color = colorScheme.onSurfaceVariant,

@@ -120,6 +120,9 @@ fun ChatsHomeScreen(
     // count is fresh after every accept/decline. Null when identity
     // storage is unavailable: the card then simply shows no count.
     val context = LocalContext.current
+    // The owner's presence-sharing choice, loaded before any presence
+    // surface on this screen reads it (see PresenceVisibilityState).
+    remember { PresenceVisibilityState.load(context) }
     val friendRequestsModel = remember {
         try {
             com.bitchat.android.contacts.FriendRequestsModel(

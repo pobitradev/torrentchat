@@ -447,6 +447,13 @@ fun ConversationHeader(
      * [PresenceStatusText]). Channels keep the plain [subtitle] form.
      */
     presence: PeerPresence? = null,
+    /**
+     * Whether the presence mode may be shown for this peer (the sharing
+     * policy's verdict — see PresenceView). False keeps the online dot
+     * and the word "Online" but drops the mode badge and the mode words:
+     * a stranger's allowance, or the owner's own reciprocal choice.
+     */
+    presenceModeVisible: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -503,10 +510,12 @@ fun ConversationHeader(
                             dotSize = 8.dp,
                             modifier = Modifier.align(Alignment.BottomEnd)
                         )
-                        PresenceModeBadge(
-                            presence = presence,
-                            modifier = Modifier.align(Alignment.BottomStart)
-                        )
+                        if (presenceModeVisible) {
+                            PresenceModeBadge(
+                                presence = presence,
+                                modifier = Modifier.align(Alignment.BottomStart)
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
@@ -554,7 +563,7 @@ fun ConversationHeader(
                     // carry the brand online-green (the same primary the
                     // avatar dot uses); offline they stay muted.
                     Text(
-                        text = PresenceStatusText(presence),
+                        text = PresenceStatusText(presence, presenceModeVisible),
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 12.sp,
                         color = if (presence.isOnline) {

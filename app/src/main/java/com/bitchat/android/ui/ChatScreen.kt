@@ -729,24 +729,8 @@ fun ChatScreen(viewModel: ChatViewModel) {
     if (showTrustDetails) {
         // BitsMsg trust details: tapping the privacy pill explains, in plain
         // words, how this chat stays private. Read-only — it changes nothing.
-        AlertDialog(
-            onDismissRequest = { showTrustDetails = false },
-            title = { Text(stringResource(R.string.bitseed_trust_dialog_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.bitseed_trust_dialog_line1))
-                    Text(stringResource(R.string.bitseed_trust_dialog_line2))
-                    Text(stringResource(R.string.bitseed_trust_dialog_line3))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showTrustDetails = false }) {
-                    Text(stringResource(R.string.bitseed_trust_dialog_got_it))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
-        )
+        // The dialog itself is shared with the private chat sheet's pill.
+        TrustDetailsDialog(onDismiss = { showTrustDetails = false })
     }
 
     legacyPrivateMediaConsent?.let { request ->

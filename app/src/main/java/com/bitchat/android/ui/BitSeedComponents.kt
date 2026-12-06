@@ -492,6 +492,35 @@ fun NoServerPill(
 }
 
 /**
+ * The trust details behind the pill: plain words for how this chat stays
+ * private — no server, end-to-end encrypted, and how a message travels.
+ * Read-only; it changes nothing. Shared by every surface that carries
+ * the pill (the channel timeline and the private chat sheet), so the
+ * explanation is identical wherever the pill is tapped.
+ */
+@Composable
+fun TrustDetailsDialog(onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bitseed_trust_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.bitseed_trust_dialog_line1))
+                Text(stringResource(R.string.bitseed_trust_dialog_line2))
+                Text(stringResource(R.string.bitseed_trust_dialog_line3))
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.bitseed_trust_dialog_got_it))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp)
+    )
+}
+
+/**
  * Brand splash header for onboarding: the launcher tile at hero size over the
  * wordmark and the one-line promise. Replaces the upstream "app name in green"
  * headline that opened every BitChat setup screen.

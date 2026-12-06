@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +32,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.R
+import com.bitchat.android.contacts.FriendGate
+import com.bitchat.android.contacts.FriendRelation
+import com.bitchat.android.contacts.PresenceDetail
+import com.bitchat.android.contacts.PresenceSharing
+import com.bitchat.android.identity.FriendGateProvider
 import com.bitchat.android.ui.theme.BitchatFontFamily
 import com.bitchat.android.ui.theme.LocalBitchatPalette
 import com.bitchat.android.ui.theme.colorForPeer
@@ -80,6 +86,70 @@ internal fun ConversationSummary.peerPresence(): PeerPresence = when {
     !isConnected -> PeerPresence.OFFLINE
     transport == DirectMessageTransport.NOSTR -> PeerPresence.INTERNET
     else -> PeerPresence.MESH
+}
+
+/**
+ * What of a peer's presence may actually be shown, after the sharing
+ * policy (contacts/PresenceSharing) has had its say: the presence
+ * itself, and whether its mode may be named and badged.
+ *
+ * A masked view keeps the honest part — the green dot still says
+ * "reachable" — and drops only the mode: no badge, and the words say
+ * "Online", never "via Mesh" / "via Internet". A view at
+ * [PresenceDetail.NONE] collapses to plain offline: the dot goes grey
+ * and no mode survives anywhere.
+ */
+internal data class PresenceView(
+    val presence: PeerPresence,
+    val modeVisible: Boolean
+)
+
+/** Apply a [PresenceDetail] allowance to a resolved presence. */
+internal fun PeerPresence.viewFor(detail: PresenceDetail): PresenceView = when (detail) {
+    PresenceDetail.FULL -> PresenceView(this, modeVisible = isOnline)
+    PresenceDetail.ONLINE_ONLY -> PresenceView(this, modeVisible = false)
+    PresenceDetail.NONE -> PresenceView(PeerPresence.OFFLINE, modeVisible = false)
+}
+
+/**
+ * The presence view for one peer, under the owner's own sharing choice
+ * (Profile → Presence sharing, mirrored in [PresenceVisibilityState]).
+ * The same policy table decides both directions — what this device
+ * shares about its owner and what it may show of a peer — because
+ * hiding is reciprocal: past [PresenceVisibility.ONLY_ONLINE] nobody's
+ * mode is shown here either, and at HIDDEN nobody's presence is.
+ *
+ * [isFriend] must be the gate's verdict for this peer (see
+ * [isGateFriend]); anything unknown is a stranger, fail-closed.
+ */
+@Composable
+internal fun presenceViewFor(presence: PeerPresence, isFriend: Boolean): PresenceView {
+    val visibility = PresenceVisibilityState.current
+    return presence.viewFor(PresenceSharing.detailFor(isFriend, visibility))
+}
+
+/** The app-level friend gate, or null when identity storage is unavailable. */
+@Composable
+internal fun rememberFriendGate(): FriendGate? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(context) {
+        runCatching { FriendGateProvider.get(context) }.getOrNull()
+    }
+}
+
+/**
+ * The gate's friendship verdict for a peer, from any of the identifiers
+ * the UI knows them by (display name, conversation id, identity
+ * aliases). The gate normalizes each candidate as a handle; only an
+ * exact accepted-friend match counts — everything else, including a
+ * null gate, is a stranger. Fail-closed by construction.
+ */
+internal fun FriendGate?.isGateFriend(candidates: Collection<String>): Boolean {
+    val gate = this ?: return false
+    return candidates.any { candidate ->
+        candidate.isNotBlank() &&
+            gate.stateFor(candidate) == FriendRelation.State.FRIENDS
+    }
 }
 
 /** Mode colours, from the theme's semantic slots: brand green for Internet
@@ -177,12 +247,16 @@ internal fun PresenceModeBadge(
 /**
  * The row's status line: the dot and the mode in plain words — "via
  * Internet", "via Mesh", "Offline" — kept muted; the badge on the avatar
- * carries the mode's colour.
+ * carries the mode's colour. With the mode masked ([modeVisible] false —
+ * a stranger's allowance, or the owner's own reciprocal choice) an
+ * online peer reads simply "Online": the dot still tells the truth,
+ * the mode is just never named.
  */
 @Composable
 internal fun PresenceStatusStrip(
     presence: PeerPresence,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    modeVisible: Boolean = true
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -193,10 +267,11 @@ internal fun PresenceStatusStrip(
         PresenceDot(isOnline = presence.isOnline, dotSize = 6.dp)
         Text(
             text = stringResource(
-                when (presence) {
-                    PeerPresence.INTERNET -> R.string.bitseed_via_internet
-                    PeerPresence.MESH -> R.string.bitseed_via_mesh
-                    PeerPresence.OFFLINE -> R.string.bitseed_presence_offline
+                when {
+                    !presence.isOnline -> R.string.bitseed_presence_offline
+                    !modeVisible -> R.string.bitseed_status_online
+                    presence == PeerPresence.INTERNET -> R.string.bitseed_via_internet
+                    else -> R.string.bitseed_via_mesh
                 }
             ),
             style = MaterialTheme.typography.labelSmall.copy(
@@ -213,14 +288,19 @@ internal fun PresenceStatusStrip(
  * The presence line for a conversation header, in the same words as the
  * chats list: "Online · via Internet", "Online · via Mesh", or simply
  * "Offline". The header's avatar carries the dot and the mode badge; this
- * is the same fact in plain words under the name.
+ * is the same fact in plain words under the name. With the mode masked
+ * ([modeVisible] false) an online peer reads simply "Online".
  */
 @Composable
-internal fun PresenceStatusText(presence: PeerPresence): String = when (presence) {
-    PeerPresence.OFFLINE -> stringResource(R.string.bitseed_presence_offline)
-    PeerPresence.MESH -> stringResource(R.string.bitseed_status_online) +
+internal fun PresenceStatusText(
+    presence: PeerPresence,
+    modeVisible: Boolean = true
+): String = when {
+    presence == PeerPresence.OFFLINE -> stringResource(R.string.bitseed_presence_offline)
+    !modeVisible -> stringResource(R.string.bitseed_status_online)
+    presence == PeerPresence.MESH -> stringResource(R.string.bitseed_status_online) +
         " · " + stringResource(R.string.bitseed_via_mesh)
-    PeerPresence.INTERNET -> stringResource(R.string.bitseed_status_online) +
+    else -> stringResource(R.string.bitseed_status_online) +
         " · " + stringResource(R.string.bitseed_via_internet)
 }
 
@@ -238,7 +318,22 @@ internal fun OnlineNowRow(
     modifier: Modifier = Modifier,
     presenceFor: (ConversationSummary) -> PeerPresence = { it.peerPresence() }
 ) {
-    if (conversations.isEmpty()) return
+    val gate = rememberFriendGate()
+    // The sharing policy applies in the row too: a peer whose presence
+    // may not be shown at all (detail NONE — the owner's Hidden choice,
+    // applied reciprocally) does not appear here, and a masked peer
+    // keeps the honest green dot but loses the mode badge.
+    val entries = conversations.mapNotNull { conversation ->
+        val view = presenceViewFor(
+            presenceFor(conversation),
+            gate.isGateFriend(
+                conversation.identityAliases + conversation.displayName +
+                    conversation.conversationID
+            )
+        )
+        if (view.presence.isOnline) conversation to view else null
+    }
+    if (entries.isEmpty()) return
     val colorScheme = MaterialTheme.colorScheme
     val palette = LocalBitchatPalette.current
     Column(modifier = modifier) {
@@ -256,10 +351,9 @@ internal fun OnlineNowRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(
-                items = conversations,
-                key = { conversation -> "online-now:${conversation.conversationID}" }
-            ) { conversation ->
-                val presence = presenceFor(conversation)
+                items = entries,
+                key = { entry -> "online-now:${entry.first.conversationID}" }
+            ) { (conversation, view) ->
                 val peerIdentity = conversation.nostrPubkey
                     ?.let(viewModel::peerIdentityForNostrPubkey)
                     ?: viewModel.peerIdentityForMeshPeer(conversation.conversationID)
@@ -280,10 +374,12 @@ internal fun OnlineNowRow(
                             isOnline = true,
                             modifier = Modifier.align(Alignment.BottomEnd)
                         )
-                        PresenceModeBadge(
-                            presence = presence,
-                            modifier = Modifier.align(Alignment.BottomStart)
-                        )
+                        if (view.modeVisible) {
+                            PresenceModeBadge(
+                                presence = view.presence,
+                                modifier = Modifier.align(Alignment.BottomStart)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
