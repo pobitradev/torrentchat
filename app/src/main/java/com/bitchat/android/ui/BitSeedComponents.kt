@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -452,15 +453,34 @@ private fun buildDoodleGlyphs(basePx: Float): List<Path> {
 }
 
 /**
+ * What the trust dialog needs to explain a fingerprint change: the
+ * pinned handle and the two short fingerprints (pinned vs seen now).
+ * Built by the surface that detected the change (see
+ * contacts/FingerprintPinning); the dialog only presents it and routes
+ * the user's verdict back through its accept callback.
+ */
+data class FingerprintWarningUi(
+    val handle: String,
+    val pinnedShort: String,
+    val pendingShort: String
+)
+
+/**
  * The privacy pill from the approved chat screen: a small centred chip under the
  * conversation header stating the product's core promise — no server, end-to-end
  * encrypted. Tapping it (where a handler is supplied) opens the plain-language
  * trust details; the pill itself changes nothing.
+ *
+ * In its [warning] state the pill stops making the calm promise and
+ * names the problem instead — this conversation's fingerprint changed
+ * and has not been accepted — in the theme's error colours, so a
+ * changed key can never sit under a reassuring "encrypted" chip.
  */
 @Composable
 fun NoServerPill(
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    warning: Boolean = false
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
@@ -468,7 +488,7 @@ fun NoServerPill(
             if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
         ),
         shape = RoundedCornerShape(percent = 50),
-        color = colorScheme.surfaceVariant,
+        color = if (warning) colorScheme.errorContainer else colorScheme.surfaceVariant,
         shadowElevation = 1.dp
     ) {
         Row(
@@ -477,15 +497,18 @@ fun NoServerPill(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Lock,
+                imageVector = if (warning) Icons.Filled.Warning else Icons.Filled.Lock,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
-                tint = colorScheme.onSurfaceVariant
+                tint = if (warning) colorScheme.onErrorContainer else colorScheme.onSurfaceVariant
             )
             Text(
-                text = stringResource(R.string.bitseed_no_server_pill),
+                text = stringResource(
+                    if (warning) R.string.bitseed_no_server_pill_warning
+                    else R.string.bitseed_no_server_pill
+                ),
                 style = MaterialTheme.typography.labelMedium,
-                color = colorScheme.onSurfaceVariant
+                color = if (warning) colorScheme.onErrorContainer else colorScheme.onSurfaceVariant
             )
         }
     }
@@ -494,30 +517,121 @@ fun NoServerPill(
 /**
  * The trust details behind the pill: plain words for how this chat stays
  * private — no server, end-to-end encrypted, and how a message travels.
- * Read-only; it changes nothing. Shared by every surface that carries
- * the pill (the channel timeline and the private chat sheet), so the
- * explanation is identical wherever the pill is tapped.
+ * Shared by every surface that carries the pill (the channel timeline
+ * and the private chat sheet), so the explanation is identical wherever
+ * the pill is tapped.
+ *
+ * When [fingerprintWarning] is present the dialog leads with the change
+ * instead: what was pinned, what is seen now, and the one decision only
+ * the user can make. "Not now" merely closes the dialog — the stored
+ * pending change, and therefore the warning, stays exactly as it was
+ * until [onAcceptNewFingerprint] runs. Without a warning the dialog is
+ * the read-only explanation it has always been.
  */
 @Composable
-fun TrustDetailsDialog(onDismiss: () -> Unit) {
+fun TrustDetailsDialog(
+    onDismiss: () -> Unit,
+    fingerprintWarning: FingerprintWarningUi? = null,
+    onAcceptNewFingerprint: (() -> Unit)? = null
+) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.bitseed_trust_dialog_title)) },
+        title = {
+            Text(
+                stringResource(
+                    if (fingerprintWarning != null) R.string.bitseed_fingerprint_changed_title
+                    else R.string.bitseed_trust_dialog_title
+                )
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (fingerprintWarning != null) {
+                    Text(
+                        stringResource(
+                            R.string.bitseed_fingerprint_changed_body,
+                            fingerprintWarning.handle,
+                            fingerprintWarning.pinnedShort,
+                            fingerprintWarning.pendingShort
+                        )
+                    )
+                }
                 Text(stringResource(R.string.bitseed_trust_dialog_line1))
                 Text(stringResource(R.string.bitseed_trust_dialog_line2))
                 Text(stringResource(R.string.bitseed_trust_dialog_line3))
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.bitseed_trust_dialog_got_it))
+            if (fingerprintWarning != null && onAcceptNewFingerprint != null) {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        onAcceptNewFingerprint()
+                        onDismiss()
+                    }
+                ) {
+                    Text(stringResource(R.string.bitseed_fingerprint_accept_new))
+                }
+            } else {
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.bitseed_trust_dialog_got_it))
+                }
+            }
+        },
+        dismissButton = {
+            if (fingerprintWarning != null) {
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.bitseed_fingerprint_not_now))
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(20.dp)
     )
+}
+
+/**
+ * The hard-to-miss form of the fingerprint warning: a full-width error
+ * band naming the change and offering the review that resolves it.
+ * Shown by a conversation surface while the change is unacknowledged;
+ * it carries no dismiss of its own, because dismissing the band must
+ * not pretend the state went away — only the dialog's explicit
+ * accept (a re-pin) clears it.
+ */
+@Composable
+fun FingerprintChangedBanner(
+    onReview: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colorScheme.errorContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = colorScheme.onErrorContainer
+            )
+            Text(
+                text = stringResource(R.string.bitseed_fingerprint_changed_short),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f)
+            )
+            androidx.compose.material3.TextButton(onClick = onReview) {
+                Text(
+                    text = stringResource(R.string.bitseed_fingerprint_review),
+                    color = colorScheme.onErrorContainer
+                )
+            }
+        }
+    }
 }
 
 /**

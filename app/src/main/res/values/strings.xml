@@ -679,6 +679,14 @@
     <string name="bitseed_trust_dialog_line2">Messages are end-to-end encrypted — only you and the person you\'re talking to can read them.</string>
     <string name="bitseed_trust_dialog_line3">How a message travels: nearby over Bluetooth (Mesh), or over the Internet when needed.</string>
     <string name="bitseed_trust_dialog_got_it">Got it</string>
+    <!-- Fingerprint pinning: the pill's warning state and the changed-fingerprint verdict -->
+    <string name="bitseed_no_server_pill_warning">Fingerprint changed</string>
+    <string name="bitseed_fingerprint_changed_title">This person\'s fingerprint changed</string>
+    <string name="bitseed_fingerprint_changed_body">@%1$s was pinned to fingerprint %2$s, but now shows %3$s. It may be a different person, or the same person on a reinstalled app. Verify before trusting — if you are sure it is them, accept the new fingerprint.</string>
+    <string name="bitseed_fingerprint_accept_new">Same person — use the new fingerprint</string>
+    <string name="bitseed_fingerprint_not_now">Not now</string>
+    <string name="bitseed_fingerprint_changed_short">Fingerprint changed — verify before trusting</string>
+    <string name="bitseed_fingerprint_review">Review</string>
     <plurals name="bitseed_friends_nearby">
         <item quantity="one">%d friend nearby</item>
         <item quantity="other">%d friends nearby</item>

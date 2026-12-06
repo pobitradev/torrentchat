@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitchat.android.R
+import com.bitchat.android.contacts.FingerprintTrust
+import com.bitchat.android.contacts.Fingerprints
 import com.bitchat.android.contacts.FriendGate
 import com.bitchat.android.contacts.FriendRelation
 import com.bitchat.android.contacts.FriendRequestsModel
@@ -165,6 +167,9 @@ fun RequestsScreen(
                         incoming.forEach { relation ->
                             IncomingRequestRow(
                                 relation = relation,
+                                fingerprintChanged = gate?.fingerprintTrust(
+                                    relation.handle, relation.lastSeenFingerprint
+                                ) == FingerprintTrust.CHANGED,
                                 onAccept = {
                                     model?.accept(relation.handle)
                                     refresh()
@@ -206,7 +211,12 @@ fun RequestsScreen(
                         )
                     } else {
                         outgoing.forEach { relation ->
-                            OutgoingRequestRow(relation = relation)
+                            OutgoingRequestRow(
+                                relation = relation,
+                                fingerprintChanged = gate?.fingerprintTrust(
+                                    relation.handle, relation.lastSeenFingerprint
+                                ) == FingerprintTrust.CHANGED
+                            )
                         }
                     }
                 }
@@ -215,10 +225,21 @@ fun RequestsScreen(
     }
 }
 
-/** One person waiting for my answer: avatar, @handle, Accept / Decline. */
+/**
+ * One person waiting for my answer: avatar, @handle, Accept / Decline.
+ *
+ * Under the handle, the identity line: the fingerprint this handle is
+ * presenting, in the Profile screen's short form, so it can be
+ * compared out-of-band before any trust is granted — or, when this
+ * handle was pinned to a different fingerprint before, the change
+ * warning in its place. Accepting a warned request still does not move
+ * the pin (the gate holds the difference as a pending change); only
+ * the chat's explicit re-pin does.
+ */
 @Composable
 private fun IncomingRequestRow(
     relation: FriendRelation,
+    fingerprintChanged: Boolean = false,
     onAccept: () -> Unit,
     onDecline: () -> Unit
 ) {
@@ -235,17 +256,22 @@ private fun IncomingRequestRow(
             size = 52.dp
         )
         Spacer(modifier = Modifier.width(14.dp))
-        Text(
-            text = "@${relation.handle}",
-            style = MaterialTheme.typography.bodyLarge,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = BitchatFontFamily,
-            color = colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "@${relation.handle}",
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = BitchatFontFamily,
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            FingerprintIdentityLine(
+                fingerprint = relation.lastSeenFingerprint,
+                fingerprintChanged = fingerprintChanged
+            )
+        }
         TextButton(onClick = onDecline) {
             Text(
                 text = stringResource(R.string.bitseed_requests_decline),
@@ -265,7 +291,10 @@ private fun IncomingRequestRow(
 
 /** One person I asked: avatar, @handle, and the waiting state. */
 @Composable
-private fun OutgoingRequestRow(relation: FriendRelation) {
+private fun OutgoingRequestRow(
+    relation: FriendRelation,
+    fingerprintChanged: Boolean = false
+) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -293,6 +322,54 @@ private fun OutgoingRequestRow(relation: FriendRelation) {
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.bitseed_requests_pending),
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 13.sp,
+                fontFamily = BitchatFontFamily,
+                color = colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            FingerprintIdentityLine(
+                fingerprint = relation.lastSeenFingerprint,
+                fingerprintChanged = fingerprintChanged
+            )
+        }
+    }
+}
+
+/**
+ * The identity line under a request row's handle: the change warning
+ * while a differing fingerprint is unacknowledged, otherwise the
+ * fingerprint itself (short form, as on the Profile screen) when one
+ * has been seen — the thing a user compares out-of-band at first
+ * contact, when nothing is pinned yet and comparison is all there is.
+ */
+@Composable
+private fun FingerprintIdentityLine(
+    fingerprint: String?,
+    fingerprintChanged: Boolean
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    when {
+        fingerprintChanged -> {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.bitseed_fingerprint_changed_short),
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 13.sp,
+                fontFamily = BitchatFontFamily,
+                color = colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        fingerprint != null -> {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(
+                    R.string.bitseed_profile_fingerprint,
+                    Fingerprints.shortForm(fingerprint)
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 13.sp,
                 fontFamily = BitchatFontFamily,

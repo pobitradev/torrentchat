@@ -152,6 +152,22 @@ internal fun FriendGate?.isGateFriend(candidates: Collection<String>): Boolean {
     }
 }
 
+/**
+ * The recorded handle among [candidates], for the fingerprint-pinning
+ * surfaces: the first candidate the gate actually has a record for,
+ * returned normalized, or null when none of them is a known handle.
+ * Unlike [isGateFriend] this is not about friendship — a pin (and a
+ * pending change) can exist for a handle in any state, and the warning
+ * must find it either way. Anything unknown resolves to null,
+ * fail-closed: no record, no pin, nothing to warn about.
+ */
+internal fun FriendGate?.gateHandleFor(candidates: Collection<String>): String? {
+    val gate = this ?: return null
+    return candidates.firstOrNull { candidate ->
+        candidate.isNotBlank() && gate.hasRecord(candidate)
+    }?.let { com.bitchat.android.identity.HandleRules.normalize(it) }
+}
+
 /** Mode colours, from the theme's semantic slots: brand green for Internet
  *  (the primary), blue for Mesh (the secondary). */
 @Composable

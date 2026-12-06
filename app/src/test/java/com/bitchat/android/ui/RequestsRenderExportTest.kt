@@ -92,6 +92,29 @@ class RequestsRenderExportTest {
         ownHandle = { "me42" }
     )
 
+    private val fpOld = "a1".repeat(32)
+    private val fpNew = "b2".repeat(32)
+    private val fpRafi = "c3".repeat(32)
+
+    /**
+     * The fingerprint-warning state: Mina was a pinned friend, was
+     * removed, and is asking again under a DIFFERENT key — her row must
+     * carry the change warning, not a quiet fingerprint. Rafi is a
+     * first contact: his row shows the fingerprint itself, for
+     * out-of-band comparison, and no warning.
+     */
+    private fun warningGate(): FriendGate = FriendGate(
+        InMemoryFriendStore(),
+        ownHandle = { "me42" }
+    ).apply {
+        receiveRequest("mina7", fpOld)
+        acceptRequest("mina7")
+        removeFriend("mina7")
+        receiveRequest("mina7", fpNew)
+        receiveRequest("rafi2", fpRafi)
+        sendRequest("kamal4")
+    }
+
     private fun setRequestsContent(gate: FriendGate) {
         compose.setContent {
             // The app's dark face, like the soft export: force the dark
@@ -193,5 +216,38 @@ class RequestsRenderExportTest {
         val png = capturePng("09-requests-empty")
         assertTrue("09 PNG missing", png.isFile)
         assertTrue("09 PNG suspiciously small (${png.length()} bytes)", png.length() > 4_000)
+    }
+
+    @Test
+    fun requestsFingerprintWarning_rendersWarningAndWritesPng() {
+        compose.mainClock.autoAdvance = false
+        setRequestsContent(warningGate())
+
+        awaitMarker("@mina7")
+        compose.onNodeWithText("@mina7", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("@rafi2", substring = true).assertIsDisplayed()
+
+        // Exactly one row warns: Mina's — the handle pinned to one key
+        // and now presenting another. The warning is a per-row state,
+        // so the count is the invariant, never a single-node lookup.
+        val warnings = compose.onAllNodesWithText(
+            "Fingerprint changed — verify before trusting", substring = true
+        )
+        warnings.assertCountEquals(1)
+        warnings[0].assertIsDisplayed()
+
+        // And exactly one row shows a plain fingerprint: Rafi's, the
+        // first contact, in the Profile screen's short form (16 hex).
+        val fingerprints = compose.onAllNodesWithText(
+            "Fingerprint · ", substring = true
+        )
+        fingerprints.assertCountEquals(1)
+        compose.onNodeWithText(
+            "Fingerprint · ${fpRafi.take(16)}", substring = true
+        ).assertIsDisplayed()
+
+        val png = capturePng("13-requests-fingerprint-warning")
+        assertTrue("13 PNG missing", png.isFile)
+        assertTrue("13 PNG suspiciously small (${png.length()} bytes)", png.length() > 4_000)
     }
 }

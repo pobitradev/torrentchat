@@ -55,6 +55,8 @@ import com.bitchat.android.core.ui.component.sheet.BitchatBottomSheet
 import com.bitchat.android.core.ui.component.sheet.BitchatSheetCenterTopBar
 import com.bitchat.android.core.ui.component.sheet.LocalSheetDismiss
 import com.bitchat.android.core.ui.component.sheet.BitchatSheetTopBar
+import com.bitchat.android.contacts.FingerprintTrust
+import com.bitchat.android.contacts.Fingerprints
 import com.bitchat.android.favorites.FavoriteRelationship
 import com.bitchat.android.favorites.FavoritesPersistenceService
 import com.bitchat.android.geohash.ChannelID
@@ -727,6 +729,10 @@ fun PeopleSection(
         val peerFavoritedUs by viewModel.peerFavoritedUs.collectAsStateWithLifecycle()
         val peerFingerprints by viewModel.peerFingerprints.collectAsStateWithLifecycle()
         val verifiedFingerprints by viewModel.verifiedFingerprints.collectAsStateWithLifecycle()
+        // The friend gate, for fingerprint pinning: rows below resolve
+        // their handle through it and report their fingerprint as a
+        // sighting, so a changed key is marked here as everywhere else.
+        val peopleGate = rememberFriendGate()
 
         // Reactive favorite computation for all peers
         val peerFavoriteStates = remember(favoritePeers, peerFingerprints, connectedPeers) {
@@ -867,6 +873,21 @@ fun PeopleSection(
             val (bName, _) = splitSuffix(displayName)
             val showHash = (baseNameCounts[bName] ?: 0) > 1
 
+            val rowFingerprint = peerFingerprints[peerID]
+            val fingerprintChanged = remember(peerID, rowFingerprint, displayName) {
+                val handle = peopleGate.gateHandleFor(
+                    listOfNotNull(peerNicknames[peerID], displayName, peerID)
+                )
+                if (peopleGate == null || handle == null) {
+                    false
+                } else if (rowFingerprint != null) {
+                    peopleGate.observeFingerprint(handle, rowFingerprint) ==
+                        FingerprintTrust.CHANGED
+                } else {
+                    peopleGate.fingerprintTrust(handle) == FingerprintTrust.CHANGED
+                }
+            }
+
             val isDirectLive = directMap[peerID] ?: try { viewModel.getMeshPeerInfo(peerID)?.isDirectConnection == true } catch (_: Exception) { false }
             PeerItem(
                 peerID = peerID,
@@ -883,7 +904,8 @@ fun PeopleSection(
                 onItemClick = { onPrivateChatStart(peerID) },
                 unreadCount = if (combinedUnreadCount > 0) combinedUnreadCount else if (combinedHasUnread) 1 else 0,
                 showNostrGlobe = false,
-                showHashSuffix = showHash
+                showHashSuffix = showHash,
+                fingerprintChanged = fingerprintChanged
             )
         } else {
             // Offline favourite: still worth showing, reachable over Nostr.
@@ -907,6 +929,23 @@ fun PeopleSection(
             val (bName, _) = splitSuffix(dn)
             val showHash = (baseNameCounts[bName] ?: 0) > 1
 
+            val favFingerprint = remember(fav.peerNoisePublicKey) {
+                runCatching {
+                    ContactIdentityResolver.fingerprintHex(fav.peerNoisePublicKey)
+                }.getOrNull()
+            }
+            val fingerprintChanged = remember(favPeerID, favFingerprint, dn) {
+                val handle = peopleGate.gateHandleFor(listOf(dn, favPeerID))
+                if (peopleGate == null || handle == null) {
+                    false
+                } else if (favFingerprint != null) {
+                    peopleGate.observeFingerprint(handle, favFingerprint) ==
+                        FingerprintTrust.CHANGED
+                } else {
+                    peopleGate.fingerprintTrust(handle) == FingerprintTrust.CHANGED
+                }
+            }
+
             val isVerified = viewModel.isNoisePublicKeyVerified(fav.peerNoisePublicKey, verifiedFingerprints)
 
             val unreadCount = (
@@ -929,7 +968,8 @@ fun PeopleSection(
                 onItemClick = { onPrivateChatStart(mappedConnectedPeerID ?: favPeerID) },
                 unreadCount = if (unreadCount > 0) unreadCount else if (hasUnread) 1 else 0,
                 showNostrGlobe = (fav.isMutual && fav.peerNostrPublicKey != null),
-                showHashSuffix = showHash
+                showHashSuffix = showHash,
+                fingerprintChanged = fingerprintChanged
             )
         }
         }
@@ -1089,6 +1129,31 @@ internal fun ConversationSwipeItem(
     val isFavorite = identityState.isFavorite
     val theyFavoritedUs = identityState.theyFavoritedUs
     val isVerified = identityState.isVerified
+    // Fingerprint pinning for the row: the conversation's resolved
+    // fingerprint is a sighting of its handle, so it goes through the
+    // gate's observation point; an unacknowledged difference against
+    // the pin marks the row, fail-closed, until the user re-pins from
+    // the conversation itself.
+    val rowPinGate = rememberFriendGate()
+    val fingerprintChanged = remember(
+        identityState.fingerprint,
+        conversation.identityAliases,
+        conversation.displayName,
+        conversation.conversationID
+    ) {
+        val handle = rowPinGate.gateHandleFor(
+            conversation.identityAliases + conversation.displayName +
+                conversation.conversationID
+        )
+        if (rowPinGate == null || handle == null) {
+            false
+        } else if (identityState.fingerprint != null) {
+            rowPinGate.observeFingerprint(handle, identityState.fingerprint) ==
+                FingerprintTrust.CHANGED
+        } else {
+            rowPinGate.fingerprintTrust(handle) == FingerprintTrust.CHANGED
+        }
+    }
     val dismissState = rememberSwipeToDismissBoxState()
     val swipeScope = rememberCoroutineScope()
     val shape = RoundedCornerShape(18.dp)
@@ -1195,6 +1260,7 @@ internal fun ConversationSwipeItem(
                     isFavorite = isFavorite,
                     theyFavoritedUs = theyFavoritedUs,
                     isVerified = isVerified,
+                    fingerprintChanged = fingerprintChanged,
                     deleteDescription = deleteDescription,
                     presenceOverride = presenceOverride,
                     onClick = { onPrivateChatStart(conversation.conversationID) },
@@ -1223,6 +1289,7 @@ private fun ConversationRow(
     theyFavoritedUs: Boolean,
     isVerified: Boolean,
     deleteDescription: String,
+    fingerprintChanged: Boolean = false,
     presenceOverride: PeerPresence? = null,
     onClick: () -> Unit,
     onTogglePinned: () -> Unit,
@@ -1528,6 +1595,37 @@ private fun ConversationRow(
                 presence = presence,
                 modeVisible = presenceView.modeVisible
             )
+            // The trust strip: while this conversation's fingerprint
+            // change is unacknowledged, the row says so in the error
+            // colour — the warning follows the conversation into the
+            // list, not only into the open chat.
+            if (fingerprintChanged) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = colorScheme.error
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.bitseed_fingerprint_changed_short
+                        ),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = BitchatFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
 
         UnreadBadge(
@@ -1635,7 +1733,8 @@ private fun PeerItem(
     onItemClick: () -> Unit,
     unreadCount: Int = 0,
     showNostrGlobe: Boolean = false,
-    showHashSuffix: Boolean = true
+    showHashSuffix: Boolean = true,
+    fingerprintChanged: Boolean = false
 ) {
     val currentNickname by viewModel.nickname.collectAsStateWithLifecycle()
     val connectionDescription = meshConnectionDescription(
@@ -1734,6 +1833,22 @@ private fun PeerItem(
                     color = baseColor.copy(alpha = SUFFIX_ALPHA)
                 )
             }
+        }
+
+        // An unacknowledged fingerprint change follows the peer into
+        // the people list too: a warning mark beside the name, in the
+        // error colour, until the user re-pins from the conversation.
+        if (fingerprintChanged) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = stringResource(
+                    R.string.bitseed_fingerprint_changed_short
+                ),
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(16.dp),
+                tint = colorScheme.error
+            )
         }
 
         UnreadBadge(
@@ -2008,6 +2123,48 @@ fun PrivateChatSheet(
     )
     val headerView = presenceViewFor(headerPresence, isGateFriend)
 
+    // Fingerprint pinning, applied to this conversation: the sheet is
+    // looking at the peer, so the fingerprint it resolves is a real
+    // sighting and goes through the gate's observation point — a friend
+    // with no pin is pinned to it (first use), and a difference against
+    // an existing pin is held as a pending change, never a silent
+    // re-pin. While the change is unacknowledged the pill below carries
+    // its warning state, the banner names the problem, and the trust
+    // dialog offers the one verdict only the user can give.
+    var pinStateVersion by remember { mutableStateOf(0) }
+    val gateHandle = remember(
+        friendGate, displayName, titleText, peerID, activeMeshPeerID
+    ) {
+        friendGate.gateHandleFor(
+            listOfNotNull(displayName, titleText, peerID, activeMeshPeerID)
+        )
+    }
+    val pinTrust = remember(gateHandle, fingerprint, pinStateVersion) {
+        if (friendGate == null || gateHandle == null) {
+            FingerprintTrust.UNKNOWN
+        } else if (fingerprint != null) {
+            friendGate.observeFingerprint(gateHandle, fingerprint)
+        } else {
+            friendGate.fingerprintTrust(gateHandle)
+        }
+    }
+    val fingerprintChanged = pinTrust == FingerprintTrust.CHANGED
+    val fingerprintWarning = if (fingerprintChanged && gateHandle != null) {
+        val pinned = friendGate?.pinnedFingerprint(gateHandle)
+        val pending = friendGate?.pendingFingerprint(gateHandle)
+        if (pinned != null && pending != null) {
+            FingerprintWarningUi(
+                handle = gateHandle,
+                pinnedShort = Fingerprints.shortForm(pinned),
+                pendingShort = Fingerprints.shortForm(pending)
+            )
+        } else {
+            null
+        }
+    } else {
+        null
+    }
+
     if (isPresented) {
         BitchatBottomSheet(
             onDismissRequest = onDismiss,
@@ -2022,13 +2179,26 @@ fun PrivateChatSheet(
                     HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)
 
                     // BitsMsg v3 signature element: no-server privacy pill.
+                    // While a fingerprint change is unacknowledged the pill
+                    // carries its warning state instead of the calm promise,
+                    // and the banner under it names the problem outright.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 10.dp, bottom = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        NoServerPill(onClick = { showTrustDetails = true })
+                        NoServerPill(
+                            onClick = { showTrustDetails = true },
+                            warning = fingerprintChanged
+                        )
+                    }
+
+                    if (fingerprintChanged) {
+                        FingerprintChangedBanner(
+                            onReview = { showTrustDetails = true },
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
                     }
 
                     // Messages list
@@ -2211,7 +2381,16 @@ fun PrivateChatSheet(
         }
 
         if (showTrustDetails) {
-            TrustDetailsDialog(onDismiss = { showTrustDetails = false })
+            TrustDetailsDialog(
+                onDismiss = { showTrustDetails = false },
+                fingerprintWarning = fingerprintWarning,
+                onAcceptNewFingerprint = {
+                    if (gateHandle != null) {
+                        friendGate?.acceptChangedFingerprint(gateHandle)
+                        pinStateVersion++
+                    }
+                }
+            )
         }
     }
 }
